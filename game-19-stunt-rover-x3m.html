@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>赤火星車特技賽｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1c0b09;
+    --panel: #2d1410;
+    --line: #6b2e23;
+    --fg: #fff7f5;
+    --dim: #e2b8ad;
+    --mint: #c7ff89;
+    --gold: #facc15;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(28, 11, 9, 0.94);
+    border-bottom: 1px solid var(--line);
+    z-index: 10;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: #f97316;
+    color: #210900;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; }
+  .btn {
+    background: #421d16;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn.primary {
+    background: var(--mint);
+    color: #162409;
+    border-color: transparent;
+    font-weight: 900;
+  }
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  .pad-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(24, 9, 7, 0.95);
+    border-top: 1px solid var(--line);
+  }
+  .grp { display: flex; gap: 8px; }
+  .drv-btn {
+    min-width: 68px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid #9a3412;
+    background: #451a12;
+    color: var(--fg);
+    font-weight: 800;
+    font-size: 0.86rem;
+    cursor: pointer;
+    padding: 6px 12px;
+  }
+  .drv-btn.gas { background: linear-gradient(135deg, #ea580c, #f59e0b); color: #fff; border-color: #fed7aa; }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 7, 6, 0.86);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+  }
+  .overlay[hidden] { display: none !important; }
+  .modal {
+    width: min(440px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    text-align: center;
+  }
+  .modal h2 { margin: 0 0 8px; color: var(--gold); font-size: 1.46rem; }
+  .modal p { margin: 6px 0 16px; color: var(--dim); font-size: 0.91rem; line-height: 1.55; }
+  .toast {
+    position: fixed;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #3b1710;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 40;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">特技越野</span>🏎️ 赤火星車特技賽</div>
+    <div class="stats">
+      賽道 <span id="trackEl">1 / 3</span>
+      特技空翻 <span id="flipEl">0</span>
+      耗時 <span id="timeEl">0.0</span>s
+      最高分 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">重跑</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="gameCanvas"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="ovTitle">赤火星車特技賽</h2>
+        <p id="ovDesc">駕駛太空柴犬的「赤火彈簧探測車」挑戰火星高低峽谷！方向鍵 →/D 加速、←/A 煞車，↑/W 後仰空翻、↓/S 前壓平衡。在空中完成 360° 空翻可扣減秒數並獲得氮氣高分，小心別翻車撞地！</p>
+        <button class="btn primary" id="actionBtn" type="button">啟動火星引擎</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad-bar">
+    <div class="grp">
+      <button class="drv-btn" id="tiltBackBtn" type="button">↺ 後仰空翻</button>
+      <button class="drv-btn" id="tiltFwdBtn" type="button">↻ 前壓車頭</button>
+    </div>
+    <div class="grp">
+      <button class="drv-btn" id="brakeBtn" type="button">🛑 煞車</button>
+      <button class="drv-btn gas" id="gasBtn" type="button">🔥 油門加速</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-19-stunt-rover-x3m', ...recent.filter(k => k !== 'game-19-stunt-rover-x3m')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const trackEl = document.getElementById('trackEl');
+  const flipEl = document.getElementById('flipEl');
+  const timeEl = document.getElementById('timeEl');
+  const bestEl = document.getElementById('bestEl');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const actionBtn = document.getElementById('actionBtn');
+  const toastEl = document.getElementById('toast');
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('mc_g19_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = String(bestScore);
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f1, f2, dur = 0.12, type = 'sawtooth') {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+      g.gain.setValueAtTime(0.09, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  let W = 900, H = 460;
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(320, Math.floor(r.width));
+    H = Math.max(250, Math.floor(r.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  let trackIdx = 1;
+  let totalScore = 0;
+  let flips = 0;
+  let timer = 0;
+  let running = false;
+  let nextAction = 'start';
+  let finishX = 4600;
+  let stars = [];
+  let popTexts = [];
+
+  const ctrl = { gas: false, brake: false, back: false, fwd: false };
+  const rover = {
+    x: 120, y: 250, vx: 0, vy: 0,
+    angle: 0, omega: 0,
+    airSpin: 0, onGround: false, nitro: 0
+  };
+  let lastTime = 0;
+
+  function terrainHeight(x, trk) {
+    if (x < 260 || x > finishX - 240) return 330;
+    const u = (x - 260) * 0.0055;
+    if (trk === 1) {
+      return 320 - Math.sin(u) * 58 - Math.sin(u * 2.3) * 32;
+    } else if (trk === 2) {
+      return 315 - Math.sin(u * 1.25) * 76 - Math.cos(u * 2.9) * 38;
+    }
+    return 310 - Math.sin(u * 1.45) * 86 - Math.sin(u * 3.4) * 44;
+  }
+
+  function terrainSlopeAngle(x, trk) {
+    const h1 = terrainHeight(x - 14, trk);
+    const h2 = terrainHeight(x + 14, trk);
+    return Math.atan2(h2 - h1, 28);
+  }
+
+  function loadTrack(trk) {
+    trackIdx = trk;
+    finishX = 3800 + trk * 700;
+    rover.x = 120;
+    rover.y = terrainHeight(120, trk) - 24;
+    rover.vx = 0;
+    rover.vy = 0;
+    rover.angle = 0;
+    rover.omega = 0;
+    rover.airSpin = 0;
+    rover.onGround = true;
+    rover.nitro = 0;
+    flips = 0;
+    timer = 0;
+    popTexts = [];
+    stars = [];
+    for (let sx = 420; sx < finishX - 300; sx += 260) {
+      stars.push({ x: sx, y: terrainHeight(sx, trk) - 68, taken: false });
+    }
+    updateHUD();
+  }
+
+  function updateHUD() {
+    trackEl.textContent = `${trackIdx} / 3`;
+    flipEl.textContent = String(flips);
+    timeEl.textContent = timer.toFixed(1);
+    bestEl.textContent = String(bestScore);
+  }
+
+  function bindHold(id, key) {
+    const el = document.getElementById(id);
+    const on = (e) => { e.preventDefault(); ensureAudio(); ctrl[key] = true; };
+    const off = (e) => { e.preventDefault(); ctrl[key] = false; };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointerleave', off);
+    el.addEventListener('pointercancel', off);
+  }
+  bindHold('gasBtn', 'gas');
+  bindHold('brakeBtn', 'brake');
+  bindHold('tiltBackBtn', 'back');
+  bindHold('tiltFwdBtn', 'fwd');
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') ctrl.gas = true;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') ctrl.brake = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); ctrl.back = true; }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); ctrl.fwd = true; }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') ctrl.gas = false;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') ctrl.brake = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') ctrl.back = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') ctrl.fwd = false;
+  });
+
+  function crashRover() {
+    running = false;
+    tone(190, 65, 0.3, 'sawtooth');
+    nextAction = 'retry';
+    ovTitle.textContent = '💥 探測車翻覆受損！';
+    ovDesc.textContent = '空中翻滾後請用「前壓／後仰」讓車輪朝下平穩落地！';
+    actionBtn.textContent = '重新挑戰本賽道';
+    overlay.hidden = false;
+  }
+
+  function finishTrack() {
+    running = false;
+    const starBonus = stars.filter(s => s.taken).length * 60;
+    const flipBonus = flips * 150;
+    const speedBonus = Math.max(150, Math.round(900 - timer * 18));
+    const gained = starBonus + flipBonus + speedBonus;
+    totalScore += gained;
+    if (totalScore > bestScore) {
+      bestScore = totalScore;
+      try { localStorage.setItem('mc_g19_best', String(bestScore)); } catch (e) {}
+    }
+    updateHUD();
+    tone(440, 990, 0.3, 'triangle');
+
+    if (trackIdx < 3) {
+      nextAction = 'next';
+      ovTitle.textContent = `🏁 賽道 ${trackIdx} 衝線成功！`;
+      ovDesc.textContent = `完賽秒數 ${timer.toFixed(1)}s、完成 ${flips} 次特技空翻，獲得 +${gained} 分（累計 ${totalScore} 分）！`;
+      actionBtn.textContent = `挑戰第 ${trackIdx + 1} 條火星峽谷`;
+    } else {
+      nextAction = 'restartAll';
+      ovTitle.textContent = '🏆 三大火星特技賽全制霸！';
+      ovDesc.textContent = `總得分 ${totalScore} 分（本機最高紀錄 ${bestScore} 分）！`;
+      actionBtn.textContent = '再次挑戰極限紀錄';
+    }
+    overlay.hidden = false;
+  }
+
+  function update(dt) {
+    if (!running) return;
+    timer = Math.max(0, timer + dt);
+    if (rover.nitro > 0) rover.nitro -= dt;
+
+    const maxSpd = rover.nitro > 0 ? 590 : 445;
+    if (ctrl.gas) {
+      rover.vx = Math.min(maxSpd, rover.vx + (rover.onGround ? 410 : 120) * dt);
+    } else if (ctrl.brake) {
+      rover.vx = Math.max(-140, rover.vx - (rover.onGround ? 460 : 120) * dt);
+    } else if (rover.onGround) {
+      rover.vx *= Math.pow(0.55, dt);
+    }
+
+    if (ctrl.back) rover.omega -= 6.8 * dt;
+    if (ctrl.fwd) rover.omega += 6.8 * dt;
+    rover.omega *= Math.pow(0.18, dt);
+
+    rover.vy += 640 * dt;
+    rover.x += rover.vx * dt;
+    rover.y += rover.vy * dt;
+    if (rover.x < 60) { rover.x = 60; rover.vx = 0; }
+
+    const prevAngle = rover.angle;
+    rover.angle += rover.omega * dt;
+
+    const groundY = terrainHeight(rover.x, trackIdx) - 22;
+    const slope = terrainSlopeAngle(rover.x, trackIdx);
+
+    if (rover.y >= groundY) {
+      // Check upside-down crash relative to slope
+      let diff = rover.angle - slope;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+
+      if (Math.abs(diff) > 1.82) {
+        crashRover();
+        return;
+      }
+
+      if (!rover.onGround && Math.abs(rover.airSpin) >= Math.PI * 1.65) {
+        const count = Math.max(1, Math.round(Math.abs(rover.airSpin) / (Math.PI * 2)));
+        flips += count;
+        timer = Math.max(0, timer - count * 0.8);
+        rover.nitro = 1.8;
+        popTexts.push({ x: rover.x, y: rover.y - 48, text: `🔥 360°特技空翻 -${(count * 0.8).toFixed(1)}s！`, life: 1.1 });
+        tone(520, 1040, 0.2, 'triangle');
+      }
+      rover.airSpin = 0;
+      rover.onGround = true;
+      rover.y = groundY;
+      if (rover.vy > 0) {
+        // Launch off steep crest if fast
+        const nextSlope = terrainSlopeAngle(rover.x + 22, trackIdx);
+        if (rover.vx > 270 && nextSlope - slope > 0.16) {
+          rover.vy = Math.sin(slope) * rover.vx - 95;
+          rover.onGround = false;
+        } else {
+          rover.vy = 0;
+          rover.angle += (slope - rover.angle) * Math.min(1, dt * 12);
+        }
+      }
+    } else {
+      rover.onGround = false;
+      rover.airSpin += (rover.angle - prevAngle);
+    }
+
+    // Collect Mars energy crystals
+    for (const st of stars) {
+      if (!st.taken && Math.hypot(rover.x - st.x, rover.y - st.y) < 38) {
+        st.taken = true;
+        rover.nitro = Math.max(rover.nitro, 0.9);
+        popTexts.push({ x: st.x, y: st.y - 16, text: '+60 氮氣晶石', life: 0.85 });
+        tone(600, 920, 0.1, 'sine');
+      }
+    }
+
+    if (rover.x >= finishX) {
+      finishTrack();
+      return;
+    }
+
+    for (let i = popTexts.length - 1; i >= 0; i--) {
+      popTexts[i].y -= 35 * dt;
+      popTexts[i].life -= dt;
+      if (popTexts[i].life <= 0) popTexts.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function render() {
+    // Martian crimson dusk sky
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#1f0b12');
+    sky.addColorStop(1, '#5c1f14');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Twin Martian moons
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.2)';
+    ctx.beginPath();
+    ctx.arc(W * 0.78, 70, 28, 0, Math.PI * 2);
+    ctx.arc(W * 0.66, 105, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    const scaleY = H / 460;
+    const camX = rover.x - 190;
+
+    ctx.save();
+    ctx.scale(scaleY, scaleY);
+    ctx.translate(-camX, 0);
+
+    // Terrain polygon
+    const viewW = W / scaleY;
+    ctx.fillStyle = '#9a3412';
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    const startX = Math.max(0, Math.floor(camX / 20) * 20 - 40);
+    const endX = camX + viewW + 60;
+    ctx.moveTo(startX, 520);
+    for (let x = startX; x <= endX; x += 18) {
+      ctx.lineTo(x, terrainHeight(x, trackIdx));
+    }
+    ctx.lineTo(endX, 520);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Finish arch
+    const fy = terrainHeight(finishX, trackIdx);
+    ctx.fillStyle = '#c7ff89';
+    ctx.fillRect(finishX, fy - 95, 8, 95);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(finishX + 8, fy - 95, 52, 26);
+    ctx.fillStyle = '#18181b';
+    ctx.font = '900 12px sans-serif';
+    ctx.fillText('FINISH', finishX + 12, fy - 78);
+
+    // Energy crystals
+    for (const st of stars) {
+      if (st.taken || st.x < startX || st.x > endX) continue;
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(st.x, st.y - 12);
+      ctx.lineTo(st.x + 10, st.y);
+      ctx.lineTo(st.x, st.y + 12);
+      ctx.lineTo(st.x - 10, st.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Mars Rover + Space Shiba Driver
+    ctx.save();
+    ctx.translate(rover.x, rover.y);
+    ctx.rotate(rover.angle);
+
+    if (rover.nitro > 0 || ctrl.gas) {
+      ctx.fillStyle = rover.nitro > 0 ? '#38bdf8' : '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-30, 0);
+      ctx.lineTo(-50 - Math.random() * 14, -6);
+      ctx.lineTo(-50 - Math.random() * 14, 7);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Space Shiba inside glass helmet
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(-2, -16, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-2, -16, 12, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Rover chassis
+    ctx.fillStyle = '#ef4444';
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-28, -10, 56, 18, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Three suspension wheels
+    for (const wx of [-20, 0, 20]) {
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(wx, 12, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Popups
+    ctx.font = '800 14px sans-serif';
+    ctx.textAlign = 'center';
+    for (const p of popTexts) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = '#c7ff89';
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // Progress bar top center
+    const prog = Math.min(1, Math.max(0, rover.x / finishX));
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(W / 2 - 90, 12, 180, 7);
+    ctx.fillStyle = '#c7ff89';
+    ctx.fillRect(W / 2 - 90, 12, 180 * prog, 7);
+  }
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.035, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  actionBtn.addEventListener('click', () => {
+    ensureAudio();
+    overlay.hidden = true;
+    if (nextAction === 'start' || nextAction === 'restartAll') {
+      totalScore = 0;
+      loadTrack(1);
+    } else if (nextAction === 'next') {
+      loadTrack(trackIdx + 1);
+    } else {
+      loadTrack(trackIdx);
+    }
+    running = true;
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    overlay.hidden = true;
+    loadTrack(trackIdx);
+    running = true;
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('load', () => {
+    resize();
+    loadTrack(1);
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>果園幻影小狸貓｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #081a12;
+    --panel: #102a1e;
+    --line: #23593f;
+    --fg: #f3fcf7;
+    --dim: #9fd1b8;
+    --mint: #c7ff89;
+    --gold: #facc15;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(8, 26, 18, 0.94);
+    border-bottom: 1px solid var(--line);
+    z-index: 10;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: #4ade80;
+    color: #052612;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; }
+  .btn {
+    background: #173d2c;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn.primary {
+    background: var(--mint);
+    color: #102406;
+    border-color: transparent;
+    font-weight: 900;
+  }
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    min-height: 0;
+  }
+  canvas {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 16px;
+    border: 2px solid var(--line);
+    background: #0d2419;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+    touch-action: none;
+  }
+  .shop-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(7, 23, 16, 0.96);
+    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .upgrades { display: flex; gap: 6px; flex-wrap: wrap; }
+  .up-btn {
+    background: #153828;
+    color: var(--fg);
+    border: 1px solid #2e7552;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 38px;
+  }
+  .up-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .up-btn strong { color: var(--gold); }
+  .smoke-btn {
+    background: linear-gradient(135deg, #7e22ce, #a855f7);
+    color: #fff;
+    border: 1px solid #e9d5ff;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-weight: 800;
+    font-size: 0.84rem;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .smoke-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 18, 12, 0.85);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+  }
+  .overlay[hidden] { display: none !important; }
+  .modal {
+    width: min(440px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    text-align: center;
+  }
+  .modal h2 { margin: 0 0 8px; color: var(--mint); font-size: 1.46rem; }
+  .modal p { margin: 6px 0 16px; color: var(--dim); font-size: 0.91rem; line-height: 1.55; }
+  .toast {
+    position: fixed;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #153828;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 40;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">潛行養成</span>🍃 果園幻影小狸貓</div>
+    <div class="stats">
+      果幣 <span id="goldEl">0</span>
+      每秒收益 <span id="incomeEl">0</span>/s
+      樹屋盆栽 <span id="plotsEl">0 / 4</span>
+      最高總資產 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">重開</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="gameCanvas" width="800" height="450"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="ovTitle">果園幻影小狸貓</h2>
+        <p id="ovDesc">WASD／方向鍵或滑鼠／手指按住畫面引導小狸貓潛入三座果園！空手時機械稻草人不會追你，一旦抱起靈果袋就會觸發守衛追捕！成功抱回左側自家樹屋即可栽種每秒賺取果幣，升級跑步機速度與葉隱煙霧彈挑戰傳說紫晶龍果園！</p>
+        <button class="btn primary" id="startBtn" type="button">開始潛行採果</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="shop-bar">
+    <div class="upgrades">
+      <button class="up-btn" id="upSpeedBtn" type="button">🏃 跑步機練速 Lv.<span id="spdLv">1</span> (<strong id="spdCost">25</strong>)</button>
+      <button class="up-btn" id="upPlotBtn" type="button">🪴 擴充果盆 <span id="plotCap">4盆</span> (<strong id="plotCost">40</strong>)</button>
+      <button class="up-btn" id="sellWorstBtn" type="button">💰 汰換最低價盆栽</button>
+    </div>
+    <button class="smoke-btn" id="smokeBtn" type="button">💨 葉隱煙霧 (Space)</button>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-24-stealth-orchard-raider', ...recent.filter(k => k !== 'game-24-stealth-orchard-raider')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const LW = 800, LH = 450;
+
+  const goldEl = document.getElementById('goldEl');
+  const incomeEl = document.getElementById('incomeEl');
+  const plotsEl = document.getElementById('plotsEl');
+  const bestEl = document.getElementById('bestEl');
+  const upSpeedBtn = document.getElementById('upSpeedBtn');
+  const upPlotBtn = document.getElementById('upPlotBtn');
+  const sellWorstBtn = document.getElementById('sellWorstBtn');
+  const smokeBtn = document.getElementById('smokeBtn');
+  const spdLvEl = document.getElementById('spdLv');
+  const spdCostEl = document.getElementById('spdCost');
+  const plotCapEl = document.getElementById('plotCap');
+  const plotCostEl = document.getElementById('plotCost');
+  const overlay = document.getElementById('overlay');
+  const toastEl = document.getElementById('toast');
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('mc_g24_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = String(bestScore);
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f1, f2, dur = 0.11, type = 'triangle') {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+      g.gain.setValueAtTime(0.11, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  const ORCHARDS = [
+    { id: 0, name: '翠玉青蘋園', x: 240, y: 40, w: 165, h: 370, color: '#4ade80', income: 4, guardSpd: 118 },
+    { id: 1, name: '黃金蜜桃院', x: 430, y: 40, w: 165, h: 370, color: '#facc15', income: 14, guardSpd: 158 },
+    { id: 2, name: '紫晶龍果殿', x: 620, y: 40, w: 160, h: 370, color: '#c084fc', income: 42, guardSpd: 205 }
+  ];
+
+  let running = false;
+  let gold = 0;
+  let totalWealth = 0;
+  let speedLv = 1;
+  let maxPlots = 4;
+  let planted = [];
+  let fruits = [];
+  let guards = [];
+  let smokeTimer = 0;
+  let smokeCd = 0;
+
+  const player = { x: 105, y: 225, carrying: null };
+  const keys = {};
+  let pointerTarget = null;
+  let lastTime = 0;
+
+  function spawnOrchardItems() {
+    fruits = [];
+    guards = [];
+    for (const o of ORCHARDS) {
+      for (let i = 0; i < 3; i++) {
+        fruits.push({
+          orchardId: o.id,
+          name: o.name.slice(0, 4),
+          x: o.x + 42 + ((i * 53) % (o.w - 75)),
+          y: o.y + 65 + i * 105,
+          color: o.color,
+          income: o.income,
+          taken: false,
+          respawn: 0
+        });
+      }
+      guards.push({
+        orchard: o,
+        x: o.x + o.w / 2,
+        y: o.y + o.h / 2,
+        patrolPhase: o.id * 1.7,
+        chasing: false
+      });
+    }
+  }
+
+  function startGame() {
+    ensureAudio();
+    gold = 0;
+    totalWealth = 0;
+    speedLv = 1;
+    maxPlots = 4;
+    planted = [];
+    smokeTimer = 0;
+    smokeCd = 0;
+    player.x = 105;
+    player.y = 225;
+    player.carrying = null;
+    spawnOrchardItems();
+    running = true;
+    overlay.hidden = true;
+    updateHUD();
+    tone(340, 680, 0.16);
+  }
+
+  function getIncomePerSec() {
+    return planted.reduce((s, p) => s + p.income, 0);
+  }
+
+  function updateHUD() {
+    goldEl.textContent = Math.floor(gold).toLocaleString();
+    incomeEl.textContent = String(getIncomePerSec());
+    plotsEl.textContent = `${planted.length} / ${maxPlots}`;
+    bestEl.textContent = Math.floor(bestScore).toLocaleString();
+
+    const spdCost = Math.round(25 * Math.pow(1.55, speedLv - 1));
+    const plotCost = Math.round(40 * Math.pow(1.7, maxPlots - 4));
+    spdLvEl.textContent = String(speedLv);
+    spdCostEl.textContent = String(spdCost);
+    plotCapEl.textContent = `${maxPlots}盆`;
+    plotCostEl.textContent = maxPlots >= 10 ? '已滿' : String(plotCost);
+
+    upSpeedBtn.disabled = !running || gold < spdCost;
+    upPlotBtn.disabled = !running || maxPlots >= 10 || gold < plotCost;
+    sellWorstBtn.disabled = !running || planted.length === 0;
+    smokeBtn.disabled = !running || smokeCd > 0;
+    smokeBtn.textContent = smokeCd > 0 ? `💨 冷卻 (${Math.ceil(smokeCd)}s)` : (smokeTimer > 0 ? '💨 隱身生效中！' : '💨 葉隱煙霧 (Space)');
+  }
+
+  function triggerSmoke() {
+    if (!running || smokeCd > 0) return;
+    ensureAudio();
+    smokeTimer = 3.2;
+    smokeCd = 9.0;
+    tone(520, 260, 0.18, 'sine');
+    showToast('💨 啟動 3.2 秒葉隱煙霧！稻草人暫時失去目標！');
+    updateHUD();
+  }
+
+  smokeBtn.addEventListener('click', triggerSmoke);
+
+  upSpeedBtn.addEventListener('click', () => {
+    const cost = Math.round(25 * Math.pow(1.55, speedLv - 1));
+    if (gold < cost) return;
+    gold -= cost;
+    speedLv++;
+    tone(420, 860, 0.15);
+    showToast(`🏃 跑步機特訓完成！小狸貓移速提升至 Lv.${speedLv}`);
+    updateHUD();
+  });
+
+  upPlotBtn.addEventListener('click', () => {
+    const cost = Math.round(40 * Math.pow(1.7, maxPlots - 4));
+    if (maxPlots >= 10 || gold < cost) return;
+    gold -= cost;
+    maxPlots++;
+    tone(460, 920, 0.15);
+    updateHUD();
+  });
+
+  sellWorstBtn.addEventListener('click', () => {
+    if (planted.length === 0) return;
+    planted.sort((a, b) => a.income - b.income);
+    const sold = planted.shift();
+    const refund = sold.income * 4;
+    gold += refund;
+    totalWealth += refund;
+    tone(360, 620, 0.12);
+    showToast(`已售出低階盆栽 +${refund} 果幣，空出新果盆！`);
+    updateHUD();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); triggerSmoke(); }
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  function getCanvasPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * LW,
+      y: ((e.clientY - r.top) / r.height) * LH
+    };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    pointerTarget = getCanvasPos(e);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (pointerTarget) pointerTarget = getCanvasPos(e);
+  });
+  window.addEventListener('pointerup', () => { pointerTarget = null; });
+
+  function update(dt) {
+    if (!running) return;
+
+    const inc = getIncomePerSec() * dt;
+    if (inc > 0) {
+      gold += inc;
+      totalWealth += inc;
+      if (totalWealth > bestScore) {
+        bestScore = Math.floor(totalWealth);
+        try { localStorage.setItem('mc_g24_best', String(bestScore)); } catch (e) {}
+      }
+    }
+
+    if (smokeTimer > 0) smokeTimer = Math.max(0, smokeTimer - dt);
+    if (smokeCd > 0) smokeCd = Math.max(0, smokeCd - dt);
+
+    // Move player
+    let dx = 0, dy = 0;
+    if (keys.ArrowLeft || keys.KeyA) dx -= 1;
+    if (keys.ArrowRight || keys.KeyD) dx += 1;
+    if (keys.ArrowUp || keys.KeyW) dy -= 1;
+    if (keys.ArrowDown || keys.KeyS) dy += 1;
+
+    if (dx === 0 && dy === 0 && pointerTarget) {
+      const pdx = pointerTarget.x - player.x;
+      const pdy = pointerTarget.y - player.y;
+      const dist = Math.hypot(pdx, pdy);
+      if (dist > 8) { dx = pdx / dist; dy = pdy / dist; }
+    } else if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      dx /= len; dy /= len;
+    }
+
+    const baseSpd = 148 + (speedLv - 1) * 24;
+    const carryPenalty = player.carrying ? 0.86 : 1.0;
+    player.x = Math.max(24, Math.min(LW - 24, player.x + dx * baseSpd * carryPenalty * dt));
+    player.y = Math.max(24, Math.min(LH - 24, player.y + dy * baseSpd * carryPenalty * dt));
+
+    // Pick up fruit if empty-handed
+    for (const f of fruits) {
+      if (f.taken) {
+        f.respawn -= dt;
+        if (f.respawn <= 0) f.taken = false;
+        continue;
+      }
+      if (!player.carrying && Math.hypot(player.x - f.x, player.y - f.y) < 24) {
+        f.taken = true;
+        f.respawn = 5.5;
+        player.carrying = { color: f.color, income: f.income, orchardId: f.orchardId };
+        tone(480, 760, 0.1);
+      }
+    }
+
+    // Deposit fruit at home treehouse (x < 195)
+    if (player.carrying && player.x < 192) {
+      if (planted.length < maxPlots) {
+        planted.push(player.carrying);
+        gold += player.carrying.income * 2;
+        totalWealth += player.carrying.income * 2;
+        player.carrying = null;
+        tone(540, 1080, 0.2, 'sine');
+      } else {
+        // Auto-sell lump sum if plots full
+        const lump = player.carrying.income * 6;
+        gold += lump;
+        totalWealth += lump;
+        player.carrying = null;
+        tone(520, 960, 0.16, 'sine');
+        showToast(`果盆已滿，直接鮮果出售 +${lump} 果幣！`);
+      }
+      if (totalWealth > bestScore) {
+        bestScore = Math.floor(totalWealth);
+        try { localStorage.setItem('mc_g24_best', String(bestScore)); } catch (e) {}
+      }
+    }
+
+    // Scarecrow guards patrol, only chase if player carries fruit & not smoked
+    for (const g of guards) {
+      const o = g.orchard;
+      const inOrchard = player.x > o.x - 20 && player.x < o.x + o.w + 20;
+      g.chasing = Boolean(player.carrying && smokeTimer <= 0 && (inOrchard || player.carrying.orchardId === o.id) && player.x > 195);
+
+      if (g.chasing) {
+        const gdx = player.x - g.x;
+        const gdy = player.y - g.y;
+        const dist = Math.hypot(gdx, gdy) || 1;
+        g.x += (gdx / dist) * o.guardSpd * dt;
+        g.y += (gdy / dist) * o.guardSpd * dt;
+
+        if (dist < 24) {
+          // Caught! Drop sack & knock back to safe treehouse
+          player.carrying = null;
+          player.x = 110;
+          player.y = 225;
+          tone(210, 90, 0.22, 'sawtooth');
+          showToast('⚠️ 被機械稻草人抓到！果袋掉落並彈回樹屋！');
+        }
+      } else {
+        g.patrolPhase += dt * 1.5;
+        const tx = o.x + o.w / 2 + Math.cos(g.patrolPhase) * 38;
+        const ty = o.y + o.h / 2 + Math.sin(g.patrolPhase * 1.3) * 110;
+        g.x += (tx - g.x) * Math.min(1, dt * 4);
+        g.y += (ty - g.y) * Math.min(1, dt * 4);
+      }
+    }
+
+    updateHUD();
+  }
+
+  function render() {
+    ctx.fillStyle = '#0b2117';
+    ctx.fillRect(0, 0, LW, LH);
+
+    // Home Treehouse Base (left safe zone)
+    ctx.fillStyle = 'rgba(22, 101, 52, 0.38)';
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(18, 40, 174, 370, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#c7ff89';
+    ctx.font = '800 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏡 狸貓樹屋安全區', 105, 64);
+
+    // Planted pots inside base
+    for (let i = 0; i < maxPlots; i++) {
+      const px = 52 + (i % 2) * 104;
+      const py = 104 + Math.floor(i / 2) * 62;
+      ctx.fillStyle = '#291509';
+      ctx.strokeStyle = '#92400e';
+      ctx.beginPath();
+      ctx.arc(px, py, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (planted[i]) {
+        ctx.fillStyle = planted[i].color;
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 10px sans-serif';
+        ctx.fillText(`+${planted[i].income}/s`, px, py + 28);
+      }
+    }
+
+    // 3 Guarded Orchards
+    for (const o of ORCHARDS) {
+      ctx.fillStyle = 'rgba(15, 42, 30, 0.85)';
+      ctx.strokeStyle = o.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(o.x, o.y, o.w, o.h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = o.color;
+      ctx.font = '800 12px sans-serif';
+      ctx.fillText(`${o.name} (+${o.income}/s)`, o.x + o.w / 2, o.y + 22);
+    }
+
+    // Fruits
+    for (const f of fruits) {
+      if (f.taken) continue;
+      ctx.fillStyle = f.color;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Scarecrow Guards
+    for (const g of guards) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      if (g.chasing) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = g.chasing ? '#ef4444' : '#94a3b8';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-12, -12, 24, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Straw hat triangle
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-16, -10); ctx.lineTo(0, -24); ctx.lineTo(16, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Cute Leaf-Hood Raccoon Player
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    if (smokeTimer > 0) ctx.globalAlpha = 0.45;
+    ctx.fillStyle = '#fb923c';
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Green leaf on head
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 8, 4, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    // Carried glowing fruit sack
+    if (player.carrying) {
+      ctx.fillStyle = player.carrying.color;
+      ctx.strokeStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(12, -8, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.035, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  window.addEventListener('load', () => {
+    spawnOrchardItems();
+    updateHUD();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>幻彩星方旋轉謎｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b1024;
+    --panel: #161f42;
+    --line: #324482;
+    --fg: #f5f8ff;
+    --dim: #a5b4e0;
+    --mint: #c7ff89;
+    --gold: #facc15;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(circle at 50% 0%, #1d2b5e 0%, var(--bg) 74%);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(11, 16, 36, 0.94);
+    border-bottom: 1px solid var(--line);
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: #38bdf8;
+    color: #062130;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    background: #202d5c;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn.primary {
+    background: var(--mint);
+    color: #132208;
+    border-color: transparent;
+    font-weight: 900;
+  }
+  .main-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 14px;
+  }
+  .guide {
+    font-size: 0.88rem;
+    color: var(--dim);
+    text-align: center;
+    max-width: 480px;
+  }
+  .cube-frame {
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+  }
+  .matrix {
+    display: grid;
+    gap: 8px;
+    align-items: center;
+    justify-items: center;
+  }
+  .arrow-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid #4d63ab;
+    background: #223166;
+    color: var(--mint);
+    font-size: 1.05rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .arrow-btn:hover { background: #2d4185; }
+  .arrow-btn:active { transform: scale(0.92); }
+  .cell {
+    width: 64px;
+    height: 64px;
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 1.35rem;
+    color: #0b1024;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.55), 0 5px 0 rgba(0,0,0,0.38);
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .cell.selected {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+    transform: scale(1.04);
+  }
+  @media (max-width: 460px) {
+    .cell { width: 52px; height: 52px; font-size: 1.15rem; }
+    .arrow-btn { width: 38px; height: 38px; }
+  }
+  .tool-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 10, 25, 0.85);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+  .overlay[hidden] { display: none !important; }
+  .modal {
+    width: min(420px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    text-align: center;
+  }
+  .modal h2 { margin: 0 0 8px; color: var(--mint); font-size: 1.45rem; }
+  .modal p { margin: 6px 0 16px; color: var(--dim); font-size: 0.91rem; line-height: 1.55; }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #202d5c;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">魔方空間</span>💠 幻彩星方旋轉謎</div>
+    <div class="stats">
+      盤面 <span id="sizeEl">3×3</span>
+      步數 <span id="movesEl">0</span>
+      耗時 <span id="timeEl">0</span>s
+      最佳分數 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="sizeBtn" type="button">切換 4×4 聖盤</button>
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">重新打亂</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="guide">目標：點擊四周箭頭（或點選星晶後按方向鍵）環狀推轉整行／整列，讓**每一橫列恢復為同一種星象顏色**即可破關！</div>
+    <div class="cube-frame">
+      <div class="matrix" id="matrixEl"></div>
+    </div>
+    <div class="tool-row">
+      <button class="btn" id="hintBtn" type="button">💡 提示倒推一步</button>
+      <button class="btn" id="newScrambleBtn" type="button">🔀 新一局星盤</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="modal">
+      <h2 id="ovTitle">✨ 星方完美歸位！</h2>
+      <p id="ovDesc"></p>
+      <button class="btn primary" id="nextBtn" type="button">再挑戰下一局</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-22-prism-cube-twist', ...recent.filter(k => k !== 'game-22-prism-cube-twist')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const ROW_THEMES = [
+    { sym: '☀', color: '#fb923c', name: '日曜' },
+    { sym: '☾', color: '#38bdf8', name: '月華' },
+    { sym: '★', color: '#c7ff89', name: '星芒' },
+    { sym: '❖', color: '#f472b6', name: '紫晶' }
+  ];
+
+  const matrixEl = document.getElementById('matrixEl');
+  const sizeEl = document.getElementById('sizeEl');
+  const movesEl = document.getElementById('movesEl');
+  const timeEl = document.getElementById('timeEl');
+  const bestEl = document.getElementById('bestEl');
+  const overlay = document.getElementById('overlay');
+  const ovDesc = document.getElementById('ovDesc');
+  const toastEl = document.getElementById('toast');
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('mc_g22_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = String(bestScore);
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f1, f2, dur = 0.09, type = 'triangle') {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+      g.gain.setValueAtTime(0.11, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  let N = 3;
+  let grid = [];
+  let scrambleOps = [];
+  let moves = 0;
+  let elapsed = 0;
+  let solved = false;
+  let selR = 0, selC = 0;
+
+  function initSolvedGrid() {
+    grid = [];
+    for (let r = 0; r < N; r++) {
+      const row = [];
+      for (let c = 0; c < N; c++) row.push(r);
+      grid.push(row);
+    }
+  }
+
+  function shiftRow(r, dir, recordOp = true) {
+    const row = grid[r];
+    if (dir === 1) {
+      row.unshift(row.pop());
+    } else {
+      row.push(row.shift());
+    }
+    if (recordOp) scrambleOps.push({ kind: 'row', idx: r, dir });
+  }
+
+  function shiftCol(c, dir, recordOp = true) {
+    if (dir === 1) {
+      const last = grid[N - 1][c];
+      for (let r = N - 1; r > 0; r--) grid[r][c] = grid[r - 1][c];
+      grid[0][c] = last;
+    } else {
+      const first = grid[0][c];
+      for (let r = 0; r < N - 1; r++) grid[r][c] = grid[r + 1][c];
+      grid[N - 1][c] = first;
+    }
+    if (recordOp) scrambleOps.push({ kind: 'col', idx: c, dir });
+  }
+
+  function isSolved() {
+    for (let r = 0; r < N; r++) {
+      const first = grid[r][0];
+      for (let c = 1; c < N; c++) {
+        if (grid[r][c] !== first) return false;
+      }
+    }
+    return true;
+  }
+
+  function startNewPuzzle() {
+    initSolvedGrid();
+    scrambleOps = [];
+    const steps = N === 3 ? 5 : 8;
+    for (let i = 0; i < steps; i++) {
+      const idx = Math.floor(Math.random() * N);
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      if (i % 2 === 0) shiftRow(idx, dir, true);
+      else shiftCol(idx, dir, true);
+    }
+    if (isSolved()) shiftCol(0, 1, true);
+    moves = 0;
+    elapsed = 0;
+    solved = false;
+    selR = 0;
+    selC = 0;
+    overlay.hidden = true;
+    renderMatrix();
+  }
+
+  function playerMove(kind, idx, dir) {
+    if (solved) return;
+    ensureAudio();
+    if (kind === 'row') shiftRow(idx, dir, true);
+    else shiftCol(idx, dir, true);
+    moves++;
+    tone(380, 580, 0.08);
+    renderMatrix();
+
+    if (isSolved()) {
+      solved = true;
+      const basePts = N === 3 ? 600 : 1200;
+      const pts = Math.max(120, basePts - moves * 12 - Math.floor(elapsed) * 3);
+      if (pts > bestScore) {
+        bestScore = pts;
+        try { localStorage.setItem('mc_g22_best', String(bestScore)); } catch (e) {}
+      }
+      bestEl.textContent = String(bestScore);
+      tone(480, 1060, 0.28, 'sine');
+      ovDesc.textContent = `以 ${moves} 步、${Math.floor(elapsed)} 秒完成 ${N}×${N} 星盤復原！本局獲得 ${pts} 分（本機最高 ${bestScore} 分）。`;
+      overlay.hidden = false;
+    }
+  }
+
+  function renderMatrix() {
+    sizeEl.textContent = `${N}×${N}`;
+    movesEl.textContent = String(moves);
+    timeEl.textContent = String(Math.floor(elapsed));
+    bestEl.textContent = String(bestScore);
+
+    matrixEl.style.gridTemplateColumns = `repeat(${N + 2}, auto)`;
+    matrixEl.replaceChildren();
+
+    const makeEmpty = () => {
+      const d = document.createElement('div');
+      return d;
+    };
+
+    // Top column up-arrows
+    matrixEl.appendChild(makeEmpty());
+    for (let c = 0; c < N; c++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'arrow-btn';
+      b.textContent = '▲';
+      b.setAttribute('aria-label', `第 ${c + 1} 直行上移`);
+      b.addEventListener('click', () => playerMove('col', c, -1));
+      matrixEl.appendChild(b);
+    }
+    matrixEl.appendChild(makeEmpty());
+
+    // Middle rows: left arrow + N cells + right arrow
+    for (let r = 0; r < N; r++) {
+      const lb = document.createElement('button');
+      lb.type = 'button';
+      lb.className = 'arrow-btn';
+      lb.textContent = '◀';
+      lb.setAttribute('aria-label', `第 ${r + 1} 橫列左移`);
+      lb.addEventListener('click', () => playerMove('row', r, -1));
+      matrixEl.appendChild(lb);
+
+      for (let c = 0; c < N; c++) {
+        const theme = ROW_THEMES[grid[r][c]];
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cell' + (selR === r && selC === c ? ' selected' : '');
+        cell.style.background = theme.color;
+        cell.textContent = theme.sym;
+        cell.setAttribute('aria-label', `${theme.name}星晶`);
+        cell.addEventListener('click', () => {
+          selR = r;
+          selC = c;
+          renderMatrix();
+        });
+        matrixEl.appendChild(cell);
+      }
+
+      const rb = document.createElement('button');
+      rb.type = 'button';
+      rb.className = 'arrow-btn';
+      rb.textContent = '▶';
+      rb.setAttribute('aria-label', `第 ${r + 1} 橫列右移`);
+      rb.addEventListener('click', () => playerMove('row', r, 1));
+      matrixEl.appendChild(rb);
+    }
+
+    // Bottom column down-arrows
+    matrixEl.appendChild(makeEmpty());
+    for (let c = 0; c < N; c++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'arrow-btn';
+      b.textContent = '▼';
+      b.setAttribute('aria-label', `第 ${c + 1} 直行下移`);
+      b.addEventListener('click', () => playerMove('col', c, 1));
+      matrixEl.appendChild(b);
+    }
+    matrixEl.appendChild(makeEmpty());
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (solved) return;
+    if (e.code === 'ArrowLeft') { e.preventDefault(); playerMove('row', selR, -1); }
+    if (e.code === 'ArrowRight') { e.preventDefault(); playerMove('row', selR, 1); }
+    if (e.code === 'ArrowUp') { e.preventDefault(); playerMove('col', selC, -1); }
+    if (e.code === 'ArrowDown') { e.preventDefault(); playerMove('col', selC, 1); }
+  });
+
+  document.getElementById('hintBtn').addEventListener('click', () => {
+    if (solved || scrambleOps.length === 0) return;
+    ensureAudio();
+    const last = scrambleOps.pop();
+    if (last.kind === 'row') shiftRow(last.idx, -last.dir, false);
+    else shiftCol(last.idx, -last.dir, false);
+    moves++;
+    tone(520, 740, 0.12, 'sine');
+    renderMatrix();
+    if (isSolved()) {
+      solved = true;
+      ovDesc.textContent = `透過星象提示完成 ${N}×${N} 星盤復原！`;
+      overlay.hidden = false;
+    }
+  });
+
+  document.getElementById('sizeBtn').addEventListener('click', (e) => {
+    N = N === 3 ? 4 : 3;
+    e.currentTarget.textContent = N === 3 ? '切換 4×4 聖盤' : '切換 3×3 星盤';
+    startNewPuzzle();
+  });
+  document.getElementById('restartBtn').addEventListener('click', startNewPuzzle);
+  document.getElementById('newScrambleBtn').addEventListener('click', startNewPuzzle);
+  document.getElementById('nextBtn').addEventListener('click', startNewPuzzle);
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  setInterval(() => {
+    if (!solved) {
+      elapsed += 1;
+      timeEl.textContent = String(Math.floor(elapsed));
+    }
+  }, 1000);
+
+  window.addEventListener('load', startNewPuzzle);
+})();
+</script>
+</body>
+</html>

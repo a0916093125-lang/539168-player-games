@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>森靈合唱混音台｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e1726;
+    --panel: #17243b;
+    --line: #314b78;
+    --fg: #f4f8ff;
+    --dim: #a5bce0;
+    --mint: #c7ff89;
+    --gold: #facc15;
+  }
+  body.night-cyber {
+    --bg: #130821;
+    --panel: #22103b;
+    --line: #5b2d91;
+    --dim: #cbb2eb;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(10, 16, 28, 0.92);
+    border-bottom: 1px solid var(--line);
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: #a855f7;
+    color: #fff;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    background: var(--panel);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn.primary {
+    background: var(--mint);
+    color: #132208;
+    border-color: transparent;
+    font-weight: 900;
+  }
+  .stage {
+    flex: 1;
+    width: min(860px, calc(100% - 24px));
+    margin: 12px auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .banner {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .banner-msg { font-size: 0.9rem; color: var(--dim); }
+  .spirits-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    flex: 1;
+    min-height: 220px;
+  }
+  @media (max-width: 560px) {
+    .spirits-grid { gap: 6px; }
+  }
+  .spirit-slot {
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.14s, border-color 0.15s;
+  }
+  .spirit-slot.active {
+    border-color: var(--mint);
+    box-shadow: 0 0 20px rgba(199, 255, 137, 0.25);
+  }
+  .spirit-slot.flash {
+    transform: translateY(-8px) scale(1.04);
+    border-color: var(--gold);
+  }
+  .blob-body {
+    width: 68%;
+    border-radius: 50% 50% 38% 38%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    transition: height 0.14s ease;
+    box-shadow: inset 0 6px 12px rgba(255,255,255,0.4);
+  }
+  .sp-name { font-size: 0.78rem; font-weight: 800; margin-top: 8px; text-align: center; }
+  .pitch-row { display: flex; gap: 4px; margin-top: 6px; }
+  .p-btn {
+    background: rgba(0,0,0,0.35);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mixer-controls {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #22103b;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">混音音靈</span>🎵 森靈合唱混音台</div>
+    <div class="stats">
+      模式 <span id="modeNameEl">自由混音</span>
+      記憶關卡 <span id="roundEl">1</span>
+      共鳴得分 <span id="scoreEl">0</span>
+      最高 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeBtn" type="button">🌙 切換幻夜電音</button>
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">全部靜音重置</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="banner">
+      <div class="banner-msg" id="statusMsg">點擊任一森靈（或按數字鍵 1～5）開啟多聲部即時合唱，點 ＋／－ 升降音高；也可啟動「音靈記憶挑戰」拿高分！</div>
+      <button class="btn primary" id="challengeBtn" type="button">🏆 啟動音靈記憶挑戰</button>
+    </div>
+
+    <div class="spirits-grid" id="spiritsGrid"></div>
+
+    <div class="mixer-controls">
+      <button class="btn" id="allOnBtn" type="button">✨ 五靈齊唱和聲</button>
+      <button class="btn" id="randomMixBtn" type="button">🎲 隨機靈感編曲</button>
+      <button class="btn" id="tempoBtn" type="button">⏱️ 節拍速度：120 BPM</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-25-spirit-chorus-mixer', ...recent.filter(k => k !== 'game-25-spirit-chorus-mixer')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const SPIRITS = [
+    { name: '鼓點蘑菇', icon: '🍄', color: '#fb7185', freqs: [110, 130.81, 146.83, 164.81], wave: 'triangle' },
+    { name: '貝斯樹蛙', icon: '🐸', color: '#4ade80', freqs: [196, 220, 246.94, 261.63], wave: 'sawtooth' },
+    { name: '雲朵主唱', icon: '🐱', color: '#38bdf8', freqs: [329.63, 392, 440, 523.25], wave: 'sine' },
+    { name: '結晶知更', icon: '🐦', color: '#facc15', freqs: [523.25, 587.33, 659.25, 783.99], wave: 'triangle' },
+    { name: '電音螢火', icon: '✨', color: '#c084fc', freqs: [659.25, 783.99, 880, 1046.5], wave: 'sine' }
+  ];
+
+  const spiritsGrid = document.getElementById('spiritsGrid');
+  const modeNameEl = document.getElementById('modeNameEl');
+  const roundEl = document.getElementById('roundEl');
+  const scoreEl = document.getElementById('scoreEl');
+  const bestEl = document.getElementById('bestEl');
+  const statusMsg = document.getElementById('statusMsg');
+  const toastEl = document.getElementById('toast');
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('mc_g25_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = String(bestScore);
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  let cyberNight = false;
+  let bpm = 120;
+  let beatStep = 0;
+  let score = 0;
+
+  const states = SPIRITS.map((_, idx) => ({
+    active: idx === 0 || idx === 2,
+    pitch: 1
+  }));
+
+  // Memory challenge state
+  let inChallenge = false;
+  let seq = [];
+  let userStep = 0;
+  let playbackLock = false;
+
+  function singSpirit(idx, dur = 0.24) {
+    const ac = ensureAudio();
+    const el = document.getElementById(`sp_slot_${idx}`);
+    if (el) {
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 170);
+    }
+    if (!ac) return;
+    try {
+      const sp = SPIRITS[idx];
+      const st = states[idx];
+      const f = sp.freqs[st.pitch] * (cyberNight ? 0.84 : 1.0);
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = cyberNight ? 'sawtooth' : sp.wave;
+      o.frequency.setValueAtTime(f, ac.currentTime);
+      g.gain.setValueAtTime(0.11, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start();
+      o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function renderSpirits() {
+    modeNameEl.textContent = inChallenge ? '記憶闖關' : '自由混音';
+    roundEl.textContent = String(Math.max(1, seq.length));
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(bestScore);
+
+    spiritsGrid.replaceChildren();
+    SPIRITS.forEach((sp, idx) => {
+      const st = states[idx];
+      const card = document.createElement('div');
+      card.className = 'spirit-slot' + (st.active && !inChallenge ? ' active' : '');
+      card.id = `sp_slot_${idx}`;
+
+      const blob = document.createElement('button');
+      blob.type = 'button';
+      blob.className = 'blob-body';
+      blob.style.background = sp.color;
+      blob.style.border = '0';
+      blob.style.cursor = 'pointer';
+      blob.style.height = `${76 + st.pitch * 22}px`;
+      blob.textContent = sp.icon;
+      blob.setAttribute('aria-label', `${sp.name}（點擊發聲）`);
+      blob.addEventListener('click', () => onSpiritTap(idx));
+
+      const title = document.createElement('div');
+      title.className = 'sp-name';
+      title.textContent = `${idx + 1}. ${sp.name}`;
+
+      const pitchRow = document.createElement('div');
+      pitchRow.className = 'pitch-row';
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'p-btn';
+      downBtn.textContent = '－';
+      downBtn.setAttribute('aria-label', `${sp.name}降調`);
+      downBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        st.pitch = Math.max(0, st.pitch - 1);
+        singSpirit(idx, 0.18);
+        renderSpirits();
+      });
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'p-btn';
+      upBtn.textContent = '＋';
+      upBtn.setAttribute('aria-label', `${sp.name}升調`);
+      upBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        st.pitch = Math.min(3, st.pitch + 1);
+        singSpirit(idx, 0.18);
+        renderSpirits();
+      });
+
+      pitchRow.append(downBtn, upBtn);
+      card.append(blob, title, pitchRow);
+      spiritsGrid.appendChild(card);
+    });
+  }
+
+  function onSpiritTap(idx) {
+    ensureAudio();
+    if (inChallenge) {
+      if (playbackLock) return;
+      singSpirit(idx, 0.28);
+      if (idx === seq[userStep]) {
+        userStep++;
+        if (userStep >= seq.length) {
+          score += seq.length * 60;
+          if (score > bestScore) {
+            bestScore = score;
+            try { localStorage.setItem('mc_g25_best', String(bestScore)); } catch (e) {}
+          }
+          renderSpirits();
+          statusMsg.textContent = `🎉 第 ${seq.length} 階合奏正確！準備聆聽下一段旋律…`;
+          playbackLock = true;
+          setTimeout(nextChallengeRound, 800);
+        }
+      } else {
+        inChallenge = false;
+        statusMsg.textContent = `❌ 順序按錯囉！挑戰結束共得 ${score} 分，已切回自由混音模式。`;
+        renderSpirits();
+      }
+      return;
+    }
+
+    states[idx].active = !states[idx].active;
+    if (states[idx].active) {
+      score += 5;
+      if (score > bestScore) {
+        bestScore = score;
+        try { localStorage.setItem('mc_g25_best', String(bestScore)); } catch (e) {}
+      }
+      singSpirit(idx, 0.25);
+    }
+    renderSpirits();
+  }
+
+  function nextChallengeRound() {
+    seq.push(Math.floor(Math.random() * 5));
+    userStep = 0;
+    playbackLock = true;
+    renderSpirits();
+    statusMsg.textContent = `👂 請仔細聆聽第 ${seq.length} 關的 ${seq.length} 個音靈順序…`;
+
+    seq.forEach((spIdx, step) => {
+      setTimeout(() => {
+        singSpirit(spIdx, 0.3);
+        if (step === seq.length - 1) {
+          setTimeout(() => {
+            playbackLock = false;
+            statusMsg.textContent = `👉 換你照順序點擊 ${seq.length} 隻音靈！`;
+          }, 360);
+        }
+      }, 460 * (step + 1));
+    });
+  }
+
+  document.getElementById('challengeBtn').addEventListener('click', () => {
+    ensureAudio();
+    inChallenge = true;
+    seq = [];
+    score = 0;
+    nextChallengeRound();
+  });
+
+  document.getElementById('allOnBtn').addEventListener('click', () => {
+    ensureAudio();
+    inChallenge = false;
+    states.forEach(s => { s.active = true; });
+    statusMsg.textContent = '✨ 五靈全開齊唱中！可調整各音靈 ＋／－ 音高創造新和弦。';
+    renderSpirits();
+  });
+
+  document.getElementById('randomMixBtn').addEventListener('click', () => {
+    ensureAudio();
+    inChallenge = false;
+    states.forEach((s, i) => {
+      s.active = Math.random() < 0.7 || i === 0;
+      s.pitch = Math.floor(Math.random() * 4);
+    });
+    score += 15;
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('mc_g25_best', String(bestScore)); } catch (e) {}
+    }
+    statusMsg.textContent = '🎲 已隨機生成全新森林和聲組合！';
+    renderSpirits();
+  });
+
+  let loopTimer = null;
+  function restartBeatTimer() {
+    clearInterval(loopTimer);
+    const intervalMs = Math.round((60 / bpm) * 500);
+    loopTimer = setInterval(() => {
+      if (inChallenge || !audioCtx) return;
+      beatStep = (beatStep + 1) % 4;
+      states.forEach((st, idx) => {
+        if (!st.active) return;
+        if (idx === 0 || (idx === 1 && beatStep % 2 === 0) || (idx >= 2 && beatStep === idx % 4)) {
+          singSpirit(idx, 0.22);
+        }
+      });
+    }, intervalMs);
+  }
+
+  document.getElementById('tempoBtn').addEventListener('click', (e) => {
+    bpm = bpm === 120 ? 150 : (bpm === 150 ? 96 : 120);
+    e.currentTarget.textContent = `⏱️ 節拍速度：${bpm} BPM`;
+    restartBeatTimer();
+  });
+
+  document.getElementById('themeBtn').addEventListener('click', (e) => {
+    cyberNight = !cyberNight;
+    document.body.classList.toggle('night-cyber', cyberNight);
+    e.currentTarget.textContent = cyberNight ? '☀️ 切換晴空森靈' : '🌙 切換幻夜電音';
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    inChallenge = false;
+    states.forEach(s => { s.active = false; });
+    statusMsg.textContent = '已全部靜音，點擊任一森靈重新疊加音樂！';
+    renderSpirits();
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
+    if (idx >= 0) onSpiritTap(idx);
+  });
+
+  window.addEventListener('load', () => {
+    renderSpirits();
+    restartBeatTimer();
+  });
+})();
+</script>
+</body>
+</html>

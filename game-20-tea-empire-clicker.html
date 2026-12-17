@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>珍奶工坊大亨｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #18100c;
+    --panel: #271a13;
+    --line: #5e3e2c;
+    --fg: #fff9f2;
+    --dim: #dec2ad;
+    --mint: #c7ff89;
+    --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(circle at 30% 0%, #3d2518 0%, var(--bg) 74%);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(24, 15, 11, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: var(--gold);
+    color: #291500;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; }
+  .btn {
+    background: #3d281d;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(290px, 1.15fr);
+    gap: 14px;
+    padding: 14px;
+    max-width: 1020px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .shaker-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .frenzy-pill {
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .frenzy-pill[hidden] { display: none !important; }
+  .big-coins { font-size: 2rem; font-weight: 900; color: var(--gold); line-height: 1.15; }
+  .cps-line { font-size: 0.88rem; color: var(--dim); margin-bottom: 14px; }
+  .cup-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    width: 170px;
+    height: 210px;
+    transition: transform 0.08s ease;
+  }
+  .cup-btn:active { transform: scale(0.92) rotate(-3deg); }
+  .cup-btn svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.5)); }
+  .golden-bag {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: radial-gradient(circle, #fef08a, #f59e0b);
+    color: #291300;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-weight: 900;
+    font-size: 0.82rem;
+    cursor: pointer;
+    box-shadow: 0 0 18px #facc15;
+    animation: pulse 0.8s infinite alternate;
+  }
+  .golden-bag[hidden] { display: none !important; }
+  @keyframes pulse { from { transform: scale(0.95); } to { transform: scale(1.06); } }
+  .shop-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tab-row { display: flex; gap: 8px; }
+  .tab-btn {
+    flex: 1;
+    background: #382419;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .tab-btn[aria-pressed="true"] {
+    background: var(--mint);
+    color: #162409;
+    border-color: transparent;
+  }
+  .item-list { display: flex; flex-direction: column; gap: 8px; max-height: 390px; overflow-y: auto; }
+  .item-list[hidden] { display: none !important; }
+  .buy-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    background: #332016;
+    color: var(--fg);
+    border: 1px solid #6b4631;
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    min-height: 56px;
+  }
+  .buy-btn:hover:not(:disabled) { background: #422a1d; }
+  .buy-btn:disabled { opacity: 0.44; cursor: not-allowed; }
+  .buy-title { font-weight: 800; font-size: 0.92rem; }
+  .buy-sub { font-size: 0.77rem; color: var(--dim); margin-top: 2px; }
+  .buy-cost { font-weight: 900; color: var(--gold); font-size: 0.9rem; white-space: nowrap; }
+  .float-pop {
+    position: absolute;
+    pointer-events: none;
+    color: var(--mint);
+    font-weight: 900;
+    font-size: 1rem;
+    animation: rise 0.75s ease-out forwards;
+  }
+  @keyframes rise {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-54px); opacity: 0; }
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #382419;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">放置大亨</span>🧋 珍奶工坊大亨</div>
+    <div class="stats">
+      單擊產量 <span id="cpcEl">1</span>
+      每秒產出 <span id="cpsTopEl">0.0</span>/s
+      歷史總產量 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">重新創業</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="shaker-card" id="shakerArea">
+      <div class="frenzy-pill" id="frenzyPill" hidden>🔥 黃金波霸 5 倍狂熱中！</div>
+      <button class="golden-bag" id="goldenBagBtn" type="button" hidden>✨ 搶黃金福袋！</button>
+      <div class="big-coins"><span id="coinsEl">0</span> 茶幣</div>
+      <div class="cps-line">自動化產線：<strong id="cpsEl">0.0</strong> 茶幣 / 秒</div>
+
+      <button class="cup-btn" id="cupBtn" type="button" aria-label="搖製黑糖波霸珍奶">
+        <svg viewBox="0 0 180 220">
+          <!-- Straw -->
+          <rect x="82" y="8" width="16" height="58" rx="4" fill="#fb7185" transform="rotate(8 90 35)"/>
+          <!-- Lid -->
+          <ellipse cx="90" cy="56" rx="58" ry="14" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
+          <!-- Cup Body -->
+          <polygon points="36,58 144,58 128,194 52,194" fill="#fde68a" stroke="#b45309" stroke-width="4"/>
+          <!-- Brown Sugar Tiger Stripes -->
+          <path d="M44,132 Q72,118 90,138 T134,130 L128,192 L52,192 Z" fill="#92400e" opacity="0.55"/>
+          <!-- Cute Bear Mascot Seal -->
+          <circle cx="90" cy="108" r="24" fill="#fffbeb" stroke="#92400e" stroke-width="2.5"/>
+          <circle cx="73" cy="91" r="8" fill="#d97706"/>
+          <circle cx="107" cy="91" r="8" fill="#d97706"/>
+          <circle cx="82" cy="105" r="3" fill="#291509"/>
+          <circle cx="98" cy="105" r="3" fill="#291509"/>
+          <ellipse cx="90" cy="113" rx="6" ry="4" fill="#f59e0b"/>
+          <!-- Boba Pearls -->
+          <circle cx="66" cy="176" r="8" fill="#291509"/>
+          <circle cx="84" cy="180" r="8" fill="#291509"/>
+          <circle cx="102" cy="177" r="8" fill="#291509"/>
+          <circle cx="116" cy="168" r="7.5" fill="#291509"/>
+          <circle cx="75" cy="162" r="7.5" fill="#291509"/>
+          <circle cx="94" cy="164" r="7.5" fill="#291509"/>
+        </svg>
+      </button>
+      <div style="font-size:0.8rem;color:var(--dim);margin-top:8px;">連點珍奶杯或按空白鍵手搖產茶！</div>
+    </div>
+
+    <div class="shop-card">
+      <div class="tab-row" role="group" aria-label="商店分頁">
+        <button class="tab-btn" id="tabBuildBtn" type="button" aria-pressed="true">🏭 產線設備 (6)</button>
+        <button class="tab-btn" id="tabTechBtn" type="button" aria-pressed="false">🧪 秘方研發 (4)</button>
+      </div>
+      <div class="item-list" id="buildList"></div>
+      <div class="item-list" id="techList" hidden></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-20-tea-empire-clicker', ...recent.filter(k => k !== 'game-20-tea-empire-clicker')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const BUILDINGS = [
+    { id: 'b0', name: '🐻 茶茶熊手搖學徒', baseCost: 15, cps: 0.6, desc: '每秒幫忙搖製香濃奶茶' },
+    { id: 'b1', name: '🍯 銅鍋黑糖熬煮爐', baseCost: 90, cps: 4.0, desc: '慢火翻炒琥珀虎紋黑糖' },
+    { id: 'b2', name: '🍃 阿里山雲霧茶園', baseCost: 480, cps: 18.0, desc: '直送頂級現採高山茶葉' },
+    { id: 'b3', name: '⚙️ 全自動波霸壓製機', baseCost: 2400, cps: 78.0, desc: '高速量產 Q 彈黑糖珍珠' },
+    { id: 'b4', name: '🚁 無人機冷鏈外送隊', baseCost: 11000, cps: 320.0, desc: '全城秒速空投冰鎮珍奶' },
+    { id: 'b5', name: '🛰️ 星際珍奶傳送衛星', baseCost: 52000, cps: 1450.0, desc: '把台灣珍奶賣向整個銀河系' }
+  ];
+
+  const TECHS = [
+    { id: 't0', name: '黃金比例雪克杯', cost: 60, desc: '手搖點擊產量 ×2 倍', kind: 'click', mult: 2 },
+    { id: 't1', name: '雙倍Q彈木薯粉', cost: 350, desc: '所有設備每秒產量 ×1.5 倍', kind: 'cps', mult: 1.5 },
+    { id: 't2', name: '渦輪雙手搖茶術', cost: 1500, desc: '手搖點擊額外附加 10% 每秒產量', kind: 'hybrid', mult: 1 },
+    { id: 't3', name: '米其林茶王認證', cost: 8500, desc: '全工坊總產出永久 ×2 倍', kind: 'cps', mult: 2 }
+  ];
+
+  const coinsEl = document.getElementById('coinsEl');
+  const cpsEl = document.getElementById('cpsEl');
+  const cpsTopEl = document.getElementById('cpsTopEl');
+  const cpcEl = document.getElementById('cpcEl');
+  const bestEl = document.getElementById('bestEl');
+  const frenzyPill = document.getElementById('frenzyPill');
+  const goldenBagBtn = document.getElementById('goldenBagBtn');
+  const buildList = document.getElementById('buildList');
+  const techList = document.getElementById('techList');
+  const shakerArea = document.getElementById('shakerArea');
+  const toastEl = document.getElementById('toast');
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f1, f2, dur = 0.08, type = 'sine') {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+      g.gain.setValueAtTime(0.09, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  let state = {
+    coins: 0,
+    totalEarned: 0,
+    counts: [0, 0, 0, 0, 0, 0],
+    techs: {}
+  };
+  let bestScore = 0;
+  try {
+    bestScore = parseInt(localStorage.getItem('mc_g20_best') || '0', 10) || 0;
+    const saved = JSON.parse(localStorage.getItem('mc_g20_save') || 'null');
+    if (saved && typeof saved.coins === 'number') state = saved;
+  } catch (e) {}
+
+  let frenzyTimer = 0;
+  let bagSpawnTimer = 14;
+  let bagVisibleTimer = 0;
+  let saveClock = 0;
+  let lastTime = 0;
+
+  function getBuildCost(i) {
+    return Math.round(BUILDINGS[i].baseCost * Math.pow(1.18, state.counts[i]));
+  }
+
+  function calcCps() {
+    let base = 0;
+    BUILDINGS.forEach((b, i) => { base += b.cps * state.counts[i]; });
+    if (state.techs.t1) base *= 1.5;
+    if (state.techs.t3) base *= 2;
+    if (frenzyTimer > 0) base *= 5;
+    return base;
+  }
+
+  function calcClickPower() {
+    let p = 1;
+    if (state.techs.t0) p *= 2;
+    if (state.techs.t2) p += calcCps() * 0.1;
+    if (frenzyTimer > 0) p *= 5;
+    return Math.max(1, Math.round(p));
+  }
+
+  function persist() {
+    const bestNow = Math.max(bestScore, Math.floor(state.totalEarned));
+    bestScore = bestNow;
+    try {
+      localStorage.setItem('mc_g20_best', String(bestScore));
+      localStorage.setItem('mc_g20_save', JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function rebuildShopDOM() {
+    buildList.replaceChildren();
+    BUILDINGS.forEach((b, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'buy-btn';
+      btn.id = `buy_${b.id}`;
+      const cost = getBuildCost(idx);
+      btn.disabled = state.coins < cost;
+      btn.innerHTML = `
+        <div>
+          <div class="buy-title">${b.name} (擁有 ${state.counts[idx]})</div>
+          <div class="buy-sub">${b.desc} · +${b.cps}/秒</div>
+        </div>
+        <div class="buy-cost">${cost} 幣</div>
+      `;
+      btn.addEventListener('click', () => {
+        const c = getBuildCost(idx);
+        if (state.coins < c) return;
+        ensureAudio();
+        state.coins -= c;
+        state.counts[idx]++;
+        tone(420, 780, 0.12, 'triangle');
+        persist();
+        rebuildShopDOM();
+        refreshNumbers();
+      });
+      buildList.appendChild(btn);
+    });
+
+    techList.replaceChildren();
+    TECHS.forEach((tc) => {
+      const owned = Boolean(state.techs[tc.id]);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'buy-btn';
+      btn.disabled = owned || state.coins < tc.cost;
+      btn.innerHTML = `
+        <div>
+          <div class="buy-title">${owned ? '✅ ' : '🧪 '}${tc.name}</div>
+          <div class="buy-sub">${tc.desc}</div>
+        </div>
+        <div class="buy-cost">${owned ? '已研發' : tc.cost + ' 幣'}</div>
+      `;
+      btn.addEventListener('click', () => {
+        if (state.techs[tc.id] || state.coins < tc.cost) return;
+        ensureAudio();
+        state.coins -= tc.cost;
+        state.techs[tc.id] = true;
+        tone(520, 1040, 0.18, 'sine');
+        showToast(`研發完成：${tc.name}！`);
+        persist();
+        rebuildShopDOM();
+        refreshNumbers();
+      });
+      techList.appendChild(btn);
+    });
+  }
+
+  function refreshNumbers() {
+    const cps = calcCps();
+    const cpc = calcClickPower();
+    coinsEl.textContent = Math.floor(state.coins).toLocaleString();
+    cpsEl.textContent = cps.toFixed(1);
+    cpsTopEl.textContent = cps.toFixed(1);
+    cpcEl.textContent = String(cpc);
+    bestEl.textContent = Math.max(bestScore, Math.floor(state.totalEarned)).toLocaleString();
+    frenzyPill.hidden = frenzyTimer <= 0;
+    if (frenzyTimer > 0) {
+      frenzyPill.textContent = `🔥 黃金波霸 5 倍狂熱中 (${Math.ceil(frenzyTimer)}s)！`;
+    }
+
+    BUILDINGS.forEach((b, idx) => {
+      const btn = document.getElementById(`buy_${b.id}`);
+      if (btn) btn.disabled = state.coins < getBuildCost(idx);
+    });
+    Array.from(techList.children).forEach((btn, idx) => {
+      const tc = TECHS[idx];
+      if (tc) btn.disabled = Boolean(state.techs[tc.id]) || state.coins < tc.cost;
+    });
+  }
+
+  function shakeCup() {
+    ensureAudio();
+    const gain = calcClickPower();
+    state.coins += gain;
+    state.totalEarned += gain;
+    tone(380 + Math.random() * 120, 620, 0.06, 'triangle');
+
+    const pop = document.createElement('div');
+    pop.className = 'float-pop';
+    pop.textContent = `+${gain}`;
+    pop.style.left = `${42 + Math.random() * 18}%`;
+    pop.style.top = `${45 + Math.random() * 12}%`;
+    shakerArea.appendChild(pop);
+    setTimeout(() => pop.remove(), 760);
+
+    refreshNumbers();
+  }
+
+  document.getElementById('cupBtn').addEventListener('click', shakeCup);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      shakeCup();
+    }
+  });
+
+  goldenBagBtn.addEventListener('click', () => {
+    ensureAudio();
+    goldenBagBtn.hidden = true;
+    bagVisibleTimer = 0;
+    frenzyTimer = 15;
+    const instant = Math.max(35, Math.round(calcCps() * 8));
+    state.coins += instant;
+    state.totalEarned += instant;
+    tone(520, 1180, 0.24, 'sine');
+    showToast(`🎉 搶到黃金波霸福袋！+${instant} 茶幣並啟動 15 秒 5 倍產能！`);
+    rebuildShopDOM();
+    refreshNumbers();
+  });
+
+  const tabBuildBtn = document.getElementById('tabBuildBtn');
+  const tabTechBtn = document.getElementById('tabTechBtn');
+  tabBuildBtn.addEventListener('click', () => {
+    tabBuildBtn.setAttribute('aria-pressed', 'true');
+    tabTechBtn.setAttribute('aria-pressed', 'false');
+    buildList.hidden = false;
+    techList.hidden = true;
+  });
+  tabTechBtn.addEventListener('click', () => {
+    tabBuildBtn.setAttribute('aria-pressed', 'false');
+    tabTechBtn.setAttribute('aria-pressed', 'true');
+    buildList.hidden = true;
+    techList.hidden = false;
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    persist();
+    state = { coins: 0, totalEarned: 0, counts: [0, 0, 0, 0, 0, 0], techs: {} };
+    frenzyTimer = 0;
+    persist();
+    rebuildShopDOM();
+    refreshNumbers();
+    showToast('已重新開張新工坊（歷史最高紀錄已保留）！');
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+
+  document.getElementById('backBtn').addEventListener('click', () => {
+    persist();
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (frenzyTimer > 0) frenzyTimer = Math.max(0, frenzyTimer - dt);
+
+    if (bagVisibleTimer > 0) {
+      bagVisibleTimer -= dt;
+      if (bagVisibleTimer <= 0) goldenBagBtn.hidden = true;
+    } else {
+      bagSpawnTimer -= dt;
+      if (bagSpawnTimer <= 0) {
+        bagSpawnTimer = 20 + Math.random() * 12;
+        bagVisibleTimer = 8;
+        goldenBagBtn.hidden = false;
+      }
+    }
+
+    const gain = calcCps() * dt;
+    if (gain > 0) {
+      state.coins += gain;
+      state.totalEarned += gain;
+    }
+
+    saveClock += dt;
+    if (saveClock >= 3.0) {
+      saveClock = 0;
+      persist();
+    }
+
+    refreshNumbers();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('load', () => {
+    rebuildShopDOM();
+    refreshNumbers();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>霓虹古箏節奏磚｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #090817;
+    --panel: #161432;
+    --line: #373275;
+    --fg: #f7f6ff;
+    --dim: #aca8d9;
+    --mint: #c7ff89;
+    --gold: #facc15;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(circle at 50% 0%, #241b54 0%, var(--bg) 75%);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(12, 10, 30, 0.94);
+    border-bottom: 1px solid var(--line);
+    z-index: 10;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: #ec4899;
+    color: #fff;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; }
+  .btn {
+    background: #231f4d;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn.primary {
+    background: var(--mint);
+    color: #162408;
+    border-color: transparent;
+    font-weight: 900;
+  }
+  .stage-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 6px;
+    min-height: 0;
+  }
+  canvas {
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 360 / 540;
+    border-radius: 16px;
+    border: 2px solid #484094;
+    background: #0d0b21;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.65);
+    touch-action: none;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 7, 22, 0.86);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+  }
+  .overlay[hidden] { display: none !important; }
+  .modal {
+    width: min(440px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    text-align: center;
+  }
+  .modal h2 { margin: 0 0 8px; color: var(--mint); font-size: 1.46rem; }
+  .modal p { margin: 6px 0 16px; color: var(--dim); font-size: 0.91rem; line-height: 1.55; }
+  .song-row { display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #231f4d;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 40;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">古箏音遊</span>🎶 霓虹古箏節奏磚</div>
+    <div class="stats">
+      連擊 <span id="comboEl">0</span>
+      護盾 <span id="hpEl">5</span>
+      分數 <span id="scoreEl">0</span>
+      最高 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">換曲／重玩</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="gameCanvas" width="360" height="540"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="ovTitle">霓虹古箏節奏磚</h2>
+        <p id="ovDesc">當流光玉牌落至底部古箏琴弦線時，點擊對應音軌或按鍵盤 D / F / J / K 撥響五聲音階旋律！連續精準命中累積高倍 Combo，漏接 5 塊玉牌即止。</p>
+        <div class="song-row">
+          <button class="btn primary" id="song1Btn" type="button">🌸 曲目一：《迎春花燈曲》（輕鬆）</button>
+          <button class="btn" id="song2Btn" type="button">⚡ 曲目二：《星河疾風調》（進階）</button>
+          <button class="btn" id="song3Btn" type="button">🐉 曲目三：《紫禁雷霆破》（極速）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-21-neon-guzheng-tiles', ...recent.filter(k => k !== 'game-21-neon-guzheng-tiles')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const CW = 360, CH = 540;
+  const HIT_Y = 455;
+  const TILE_H = 74;
+
+  const comboEl = document.getElementById('comboEl');
+  const hpEl = document.getElementById('hpEl');
+  const scoreEl = document.getElementById('scoreEl');
+  const bestEl = document.getElementById('bestEl');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const toastEl = document.getElementById('toast');
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('mc_g21_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = String(bestScore);
+
+  // Pentatonic Guzheng frequencies (C4, D4, E4, G4, A4, C5, D5, E5, G5)
+  const PENTA = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+  const LANE_COLORS = ['#22d3ee', '#f472b6', '#facc15', '#4ade80'];
+  const LANE_KEYS = ['D', 'F', 'J', 'K'];
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function pluckString(freq) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator();
+      const o2 = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = 'triangle';
+      o2.type = 'sine';
+      o.frequency.setValueAtTime(freq, ac.currentTime);
+      o2.frequency.setValueAtTime(freq * 2, ac.currentTime);
+      g.gain.setValueAtTime(0.16, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.42);
+      o.connect(g);
+      o2.connect(g);
+      g.connect(ac.destination);
+      o.start();
+      o2.start();
+      o.stop(ac.currentTime + 0.43);
+      o2.stop(ac.currentTime + 0.43);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  const SONGS = [
+    { name: '迎春花燈曲', speed: 245, count: 44, gap: 118 },
+    { name: '星河疾風調', speed: 325, count: 58, gap: 106 },
+    { name: '紫禁雷霆破', speed: 410, count: 72, gap: 98 }
+  ];
+
+  let running = false;
+  let curSong = SONGS[0];
+  let tiles = [];
+  let flashes = [0, 0, 0, 0];
+  let judgeText = { label: '', color: '#c7ff89', life: 0 };
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let hp = 5;
+  let lastTime = 0;
+
+  function buildChart(song) {
+    tiles = [];
+    const melody = [0, 1, 2, 3, 4, 3, 2, 1, 2, 3, 5, 6, 5, 3, 2, 4, 5, 7, 6, 5, 3, 2, 1, 0];
+    let lastLane = -1;
+    for (let i = 0; i < song.count; i++) {
+      let lane = (i * 3 + Math.floor(i / 2)) % 4;
+      if (lane === lastLane) lane = (lane + 1) % 4;
+      lastLane = lane;
+      const noteFreq = PENTA[melody[i % melody.length]];
+      tiles.push({
+        lane,
+        y: -80 - i * song.gap,
+        freq: noteFreq,
+        hit: false
+      });
+    }
+  }
+
+  function startSong(idx) {
+    ensureAudio();
+    curSong = SONGS[idx];
+    buildChart(curSong);
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    hp = 5;
+    flashes = [0, 0, 0, 0];
+    judgeText.life = 0;
+    running = true;
+    overlay.hidden = true;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    comboEl.textContent = String(combo);
+    hpEl.textContent = String(hp);
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(bestScore);
+  }
+
+  function tapLane(lane) {
+    if (!running || lane < 0 || lane > 3) return;
+    ensureAudio();
+    flashes[lane] = 1.0;
+
+    // Find lowest unhit tile in this lane near HIT_Y
+    let bestTile = null, bestDist = Infinity;
+    for (const t of tiles) {
+      if (t.hit || t.lane !== lane) continue;
+      const center = t.y + TILE_H / 2;
+      const d = Math.abs(center - HIT_Y);
+      if (d < bestDist) { bestDist = d; bestTile = t; }
+    }
+
+    if (bestTile && bestDist <= 88) {
+      bestTile.hit = true;
+      pluckString(bestTile.freq);
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+      const perfect = bestDist <= 34;
+      const pts = (perfect ? 100 : 65) + Math.min(80, combo * 4);
+      score += pts;
+      if (score > bestScore) {
+        bestScore = score;
+        try { localStorage.setItem('mc_g21_best', String(bestScore)); } catch (e) {}
+      }
+      judgeText = {
+        label: perfect ? `PERFECT! x${combo}` : `GREAT x${combo}`,
+        color: perfect ? '#c7ff89' : '#38bdf8',
+        life: 0.75
+      };
+      updateHUD();
+    } else {
+      combo = 0;
+      judgeText = { label: '空撥失誤', color: '#fb7185', life: 0.55 };
+      updateHUD();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const rx = ((e.clientX - rect.left) / rect.width) * CW;
+    const lane = Math.min(3, Math.max(0, Math.floor(rx / (CW / 4))));
+    tapLane(lane);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!running) return;
+    const map = { KeyD: 0, Digit1: 0, KeyF: 1, Digit2: 1, KeyJ: 2, Digit3: 2, KeyK: 3, Digit4: 3 };
+    if (map[e.code] !== undefined) {
+      e.preventDefault();
+      tapLane(map[e.code]);
+    }
+  });
+
+  function finishSong(cleared) {
+    running = false;
+    const grade = score >= curSong.count * 110 ? 'S 級琴聖' : (score >= curSong.count * 75 ? 'A 級名家' : 'B 級樂師');
+    ovTitle.textContent = cleared ? `🎵《${curSong.name}》演奏完成 (${grade})` : '琴弦中斷・挑戰結算';
+    ovDesc.textContent = `本曲得分 ${score} 分，最高連擊 ${maxCombo} Combo（歷史最高 ${bestScore} 分）。請選擇曲目再次挑戰！`;
+    overlay.hidden = false;
+  }
+
+  function update(dt) {
+    if (!running) return;
+
+    for (let i = 0; i < 4; i++) {
+      if (flashes[i] > 0) flashes[i] = Math.max(0, flashes[i] - dt * 4.5);
+    }
+    if (judgeText.life > 0) judgeText.life -= dt;
+
+    let remaining = 0;
+    for (const t of tiles) {
+      if (t.hit) continue;
+      t.y += curSong.speed * dt;
+      if (t.y > CH + 12) {
+        t.hit = true;
+        combo = 0;
+        hp--;
+        judgeText = { label: 'MISS -1護盾', color: '#fb7185', life: 0.7 };
+        updateHUD();
+        if (hp <= 0) {
+          finishSong(false);
+          return;
+        }
+      } else {
+        remaining++;
+      }
+    }
+
+    if (remaining === 0) {
+      finishSong(true);
+    }
+  }
+
+  function render() {
+    ctx.fillStyle = '#0d0b21';
+    ctx.fillRect(0, 0, CW, CH);
+
+    const lw = CW / 4;
+    for (let i = 0; i < 4; i++) {
+      const lx = i * lw;
+      if (flashes[i] > 0) {
+        ctx.fillStyle = `rgba(199, 255, 137, ${(flashes[i] * 0.22).toFixed(2)})`;
+        ctx.fillRect(lx, 0, lw, CH);
+      }
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, CH);
+      ctx.stroke();
+
+      // String down center of lane
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(lx + lw / 2, 0);
+      ctx.lineTo(lx + lw / 2, CH);
+      ctx.stroke();
+    }
+
+    // Hit Guzheng bridge bar
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+    ctx.fillRect(0, HIT_Y - 18, CW, 36);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, HIT_Y);
+    ctx.lineTo(CW, HIT_Y);
+    ctx.stroke();
+
+    // Key labels at bottom
+    ctx.font = '800 14px monospace';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = LANE_COLORS[i];
+      ctx.fillText(LANE_KEYS[i], i * lw + lw / 2, CH - 22);
+    }
+
+    // Falling Jade Note Tiles
+    for (const t of tiles) {
+      if (t.hit || t.y < -TILE_H - 10 || t.y > CH + 10) continue;
+      const x = t.lane * lw + 7;
+      const w = lw - 14;
+      ctx.fillStyle = LANE_COLORS[t.lane];
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, t.y, w, TILE_H, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner jade motif
+      ctx.fillStyle = 'rgba(13, 11, 33, 0.35)';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, t.y + TILE_H / 2, 11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Judgment banner
+    if (judgeText.life > 0) {
+      ctx.globalAlpha = Math.min(1, judgeText.life * 1.6);
+      ctx.fillStyle = judgeText.color;
+      ctx.font = '900 22px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(judgeText.label, CW / 2, 165);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.035, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('song1Btn').addEventListener('click', () => startSong(0));
+  document.getElementById('song2Btn').addEventListener('click', () => startSong(1));
+  document.getElementById('song3Btn').addEventListener('click', () => startSong(2));
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    running = false;
+    ovTitle.textContent = '選擇演奏曲目';
+    overlay.hidden = false;
+  });
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  window.addEventListener('load', () => requestAnimationFrame(loop));
+})();
+</script>
+</body>
+</html>

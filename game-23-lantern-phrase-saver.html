@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>祈福熱氣球猜謎王｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c1729;
+    --panel: #152542;
+    --line: #2d4c80;
+    --fg: #f4f8ff;
+    --dim: #a3bee6;
+    --mint: #c7ff89;
+    --gold: #facc15;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(circle at 50% 0%, #1b3864 0%, var(--bg) 75%);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(10, 20, 38, 0.94);
+    border-bottom: 1px solid var(--line);
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: #38bdf8;
+    color: #062130;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    background: #1d355e;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn.primary {
+    background: var(--mint);
+    color: #132208;
+    border-color: transparent;
+    font-weight: 900;
+  }
+  .arena {
+    flex: 1;
+    width: min(680px, calc(100% - 24px));
+    margin: 12px auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sky-box {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+    text-align: center;
+  }
+  .balloons-svg { width: 240px; height: 135px; margin: 0 auto; display: block; }
+  .hint-chip {
+    display: inline-block;
+    background: #213c6b;
+    color: var(--gold);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    margin-top: 4px;
+  }
+  .slots-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 14px 0 6px;
+  }
+  .letter-slot {
+    min-width: 44px;
+    height: 52px;
+    border-radius: 10px;
+    background: #0d1a30;
+    border: 2px solid #486da8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--mint);
+    padding: 0 8px;
+  }
+  .kbd {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+    gap: 7px;
+    width: 100%;
+  }
+  .key-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid #3c5f9c;
+    background: #1c335c;
+    color: var(--fg);
+    font-size: 1.02rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .key-btn.good { background: #166534; border-color: #4ade80; color: #dcfce7; }
+  .key-btn.bad { background: #3f1d2b; border-color: #9f1239; color: #fda4af; opacity: 0.55; }
+  .key-btn:disabled { cursor: default; }
+  .bottom-tools { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 13, 25, 0.85);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+  .overlay[hidden] { display: none !important; }
+  .modal {
+    width: min(420px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    text-align: center;
+  }
+  .modal h2 { margin: 0 0 8px; color: var(--mint); font-size: 1.45rem; }
+  .modal p { margin: 6px 0 16px; color: var(--dim); font-size: 0.91rem; line-height: 1.55; }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1d355e;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">氣球猜字</span>🎈 祈福熱氣球猜謎王</div>
+    <div class="stats">
+      剩餘氣球 <span id="lifeEl">6 / 6</span>
+      連勝 <span id="streakEl">0</span>
+      分數 <span id="scoreEl">0</span>
+      最高 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="langBtn" type="button">切換英文題庫</button>
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">換下一題</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="sky-box">
+      <svg class="balloons-svg" id="balloonSvg" viewBox="0 0 240 135"></svg>
+      <div class="hint-chip" id="hintEl">提示載入中</div>
+      <div class="slots-row" id="slotsRow"></div>
+    </div>
+
+    <div class="kbd" id="kbdEl" role="group" aria-label="候選字鍵盤"></div>
+
+    <div class="bottom-tools">
+      <button class="btn" id="revealBtn" type="button">💡 點亮一字救援 (每題1次)</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="modal">
+      <h2 id="ovTitle">過關！</h2>
+      <p id="ovDesc"></p>
+      <button class="btn primary" id="nextPuzzleBtn" type="button">繼續下一題</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-23-lantern-phrase-saver', ...recent.filter(k => k !== 'game-23-lantern-phrase-saver')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const ZH_POOL = [
+    { word: '珍珠奶茶', hint: '台灣經典手搖飲品', decoys: '紅豆綠冰糖檸檬愛玉仙草咖啡鮮芋圓' },
+    { word: '阿里山神木', hint: '嘉義著名高山森林景點', decoys: '日月潭太魯閣玉山墾丁九份淡水野柳' },
+    { word: '小籠湯包', hint: '皮薄多汁的經典蒸籠美食', decoys: '牛肉麵滷飯蚵仔煎臭豆腐雞排鍋貼水餃' },
+    { word: '平溪放天燈', hint: '元宵祈福升空的傳統民俗體驗', decoys: '鹽水蜂炮龍舟月餅春聯夜市廟會煙火' },
+    { word: '日月潭纜車', hint: '南投俯瞰湖光山色的高空交通', decoys: '高鐵捷運貓空火車渡輪單車步道吊橋' },
+    { word: '芒果雪花冰', hint: '夏日消暑的金黃水果冰品', decoys: '西瓜草莓鳳梨芭樂木瓜豆花仙草檸檬' },
+    { word: '台北一零一', hint: '跨年煙火必看的摩天地標', decoys: '故宮西門町士林圓山象山北投淡水信義' },
+    { word: '大腸包小腸', hint: '糯米腸夾香腸的夜市人氣小吃', decoys: '甜不辣豬血糕鹹酥雞章魚燒潤餅車輪餅' }
+  ];
+
+  const EN_POOL = [
+    { word: 'GALAXY', hint: '宇宙星系 (Cosmic System)' },
+    { word: 'LANTERN', hint: '祈福燈籠／天燈 (Glowing Light)' },
+    { word: 'TREASURE', hint: '珍貴寶藏 (Hidden Riches)' },
+    { word: 'RAINBOW', hint: '雨後七彩光芒 (Seven Colors)' },
+    { word: 'DOLPHIN', hint: '聰明的海洋哺乳動物 (Smart Sea Animal)' },
+    { word: 'VOLCANO', hint: '會噴發岩漿的山脈 (Lava Mountain)' },
+    { word: 'DIAMOND', hint: '璀璨堅硬的寶石 (Sparkling Gem)' }
+  ];
+
+  const BALLOON_COLORS = ['#fb7185', '#facc15', '#4ade80', '#38bdf8', '#c084fc', '#fb923c'];
+
+  const balloonSvg = document.getElementById('balloonSvg');
+  const hintEl = document.getElementById('hintEl');
+  const slotsRow = document.getElementById('slotsRow');
+  const kbdEl = document.getElementById('kbdEl');
+  const lifeEl = document.getElementById('lifeEl');
+  const streakEl = document.getElementById('streakEl');
+  const scoreEl = document.getElementById('scoreEl');
+  const bestEl = document.getElementById('bestEl');
+  const revealBtn = document.getElementById('revealBtn');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const toastEl = document.getElementById('toast');
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('mc_g23_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = String(bestScore);
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f1, f2, dur = 0.11, type = 'sine') {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+      g.gain.setValueAtTime(0.11, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  let lang = 'zh';
+  let curIdx = 0;
+  let targetWord = '';
+  let guessed = new Set();
+  let keysPool = [];
+  let lives = 6;
+  let streak = 0;
+  let score = 0;
+  let usedReveal = false;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function loadQuestion() {
+    guessed.clear();
+    lives = 6;
+    usedReveal = false;
+    overlay.hidden = true;
+
+    if (lang === 'zh') {
+      const item = ZH_POOL[curIdx % ZH_POOL.length];
+      curIdx++;
+      targetWord = item.word;
+      hintEl.textContent = `線索：${item.hint}（${targetWord.length} 字）`;
+      const uniq = new Set(targetWord.split(''));
+      const decoyChars = shuffle(item.decoys.split('').filter(c => !uniq.has(c)));
+      while (uniq.size < 16 && decoyChars.length) uniq.add(decoyChars.pop());
+      keysPool = shuffle([...uniq]);
+    } else {
+      const item = EN_POOL[curIdx % EN_POOL.length];
+      curIdx++;
+      targetWord = item.word;
+      hintEl.textContent = `線索：${item.hint} (${targetWord.length} letters)`;
+      keysPool = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    }
+    renderAll();
+  }
+
+  function drawBalloons() {
+    let svg = '';
+    // Basket & Cute Raccoon Pilot
+    svg += `<rect x="102" y="102" width="36" height="24" rx="6" fill="#b45309" stroke="#fde047" stroke-width="2"/>`;
+    svg += `<circle cx="120" cy="95" r="11" fill="#fb923c"/><circle cx="116" cy="93" r="2" fill="#111"/><circle cx="124" cy="93" r="2" fill="#111"/>`;
+
+    const positions = [
+      { cx: 58, cy: 36 }, { cx: 84, cy: 24 }, { cx: 110, cy: 20 },
+      { cx: 134, cy: 20 }, { cx: 158, cy: 24 }, { cx: 182, cy: 36 }
+    ];
+    for (let i = 0; i < lives; i++) {
+      const p = positions[i];
+      svg += `<line x1="${p.cx}" y1="${p.cy + 18}" x2="120" y2="88" stroke="#cbd5e1" stroke-width="1.3"/>`;
+      svg += `<ellipse cx="${p.cx}" cy="${p.cy}" rx="15" ry="19" fill="${BALLOON_COLORS[i]}"/>`;
+    }
+    balloonSvg.innerHTML = svg;
+  }
+
+  function renderAll() {
+    drawBalloons();
+    lifeEl.textContent = `${lives} / 6`;
+    streakEl.textContent = String(streak);
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(bestScore);
+    revealBtn.disabled = usedReveal || lives <= 0;
+
+    slotsRow.replaceChildren();
+    for (const ch of targetWord) {
+      const d = document.createElement('div');
+      d.className = 'letter-slot';
+      d.textContent = guessed.has(ch) ? ch : '？';
+      slotsRow.appendChild(d);
+    }
+
+    kbdEl.replaceChildren();
+    for (const ch of keysPool) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'key-btn';
+      b.textContent = ch;
+      if (guessed.has(ch)) {
+        b.disabled = true;
+        b.classList.add(targetWord.includes(ch) ? 'good' : 'bad');
+      }
+      b.addEventListener('click', () => pickChar(ch));
+      kbdEl.appendChild(b);
+    }
+  }
+
+  function pickChar(ch) {
+    if (guessed.has(ch) || !overlay.hidden) return;
+    ensureAudio();
+    guessed.add(ch);
+
+    if (targetWord.includes(ch)) {
+      tone(460, 820, 0.11, 'triangle');
+      const allFound = targetWord.split('').every(c => guessed.has(c));
+      renderAll();
+      if (allFound) {
+        streak++;
+        const pts = 100 + lives * 25 + streak * 20;
+        score += pts;
+        if (score > bestScore) {
+          bestScore = score;
+          try { localStorage.setItem('mc_g23_best', String(bestScore)); } catch (e) {}
+        }
+        renderAll();
+        tone(520, 1080, 0.25, 'sine');
+        ovTitle.textContent = `🎈 猜中「${targetWord}」！平安升空`;
+        ovDesc.textContent = `保住 ${lives} 顆祈福氣球，獲得 +${pts} 分（目前 ${streak} 連勝，總分 ${score} 分）！`;
+        overlay.hidden = false;
+      }
+    } else {
+      lives--;
+      tone(240, 120, 0.14, 'sawtooth');
+      renderAll();
+      if (lives <= 0) {
+        streak = 0;
+        ovTitle.textContent = '氣球飄散・公布正解';
+        ovDesc.textContent = `正確答案是「${targetWord}」！本局累計 ${score} 分，準備好挑戰下一題了嗎？`;
+        score = 0;
+        overlay.hidden = false;
+      }
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (lang !== 'en' || !overlay.hidden) return;
+    const k = e.key.toUpperCase();
+    if (/^[A-Z]$/.test(k)) pickChar(k);
+  });
+
+  revealBtn.addEventListener('click', () => {
+    if (usedReveal) return;
+    const missing = targetWord.split('').filter(c => !guessed.has(c));
+    if (!missing.length) return;
+    usedReveal = true;
+    pickChar(missing[0]);
+  });
+
+  document.getElementById('langBtn').addEventListener('click', (e) => {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    e.currentTarget.textContent = lang === 'zh' ? '切換英文題庫' : '切換中文題庫';
+    loadQuestion();
+  });
+  document.getElementById('restartBtn').addEventListener('click', loadQuestion);
+  document.getElementById('nextPuzzleBtn').addEventListener('click', loadQuestion);
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  window.addEventListener('load', loadQuestion);
+})();
+</script>
+</body>
+</html>

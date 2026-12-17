@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>翠玉撞球八號王｜天天樂 539168 遊戲投稿作品</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #071512;
+    --panel: #0f2621;
+    --line: #235347;
+    --fg: #f3fbf8;
+    --dim: #a3c9be;
+    --mint: #c7ff89;
+    --gold: #facc15;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(circle at 50% 0%, #13382f 0%, var(--bg) 74%);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(8, 24, 20, 0.94);
+    border-bottom: 1px solid var(--line);
+  }
+  .title-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .badge {
+    background: var(--gold);
+    color: #241800;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 900;
+  }
+  .stats { display: flex; gap: 12px; font-size: 0.85rem; color: var(--dim); flex-wrap: wrap; }
+  .stats span { color: var(--mint); font-weight: 800; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    background: #173a32;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn:hover { background: #1f4d42; }
+  .btn.primary {
+    background: var(--mint);
+    color: #102206;
+    border-color: transparent;
+    font-weight: 900;
+  }
+  .stage-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    gap: 8px;
+    position: relative;
+    min-height: 0;
+  }
+  canvas {
+    max-width: 100%;
+    max-height: calc(100dvh - 148px);
+    border-radius: 16px;
+    box-shadow: 0 16px 42px rgba(0,0,0,0.65);
+    touch-action: none;
+  }
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 6px 12px;
+    width: min(760px, 98vw);
+    background: rgba(11, 31, 26, 0.92);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    flex-wrap: wrap;
+  }
+  .power-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 170px;
+    font-size: 0.82rem;
+    color: var(--dim);
+  }
+  input[type="range"] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 14, 11, 0.85);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+  .overlay[hidden] { display: none !important; }
+  .modal {
+    width: min(440px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    text-align: center;
+  }
+  .modal h2 { margin: 0 0 8px; color: var(--mint); font-size: 1.45rem; }
+  .modal p { margin: 6px 0 16px; color: var(--dim); font-size: 0.91rem; line-height: 1.55; }
+  .mode-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .toast {
+    position: fixed;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #12332b;
+    color: var(--mint);
+    border: 1px solid var(--mint);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap"><span class="badge">撞球對決</span>🎱 翠玉撞球八號王</div>
+    <div class="stats">
+      狀態 <span id="turnEl">玩家瞄準</span>
+      目標球組 <span id="groupEl">未定組</span>
+      進球得分 <span id="scoreEl">0</span>
+      最高 <span id="bestEl">0</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="modeBtn" type="button">切換人機對戰</button>
+      <button class="btn" id="muteBtn" type="button" aria-label="切換音效">🔊</button>
+      <button class="btn" id="restartBtn" type="button">重開</button>
+      <button class="btn" id="backBtn" type="button">大廳</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="poolCanvas" width="760" height="420"></canvas>
+    <div class="controls-bar">
+      <button class="btn" id="aimLeftBtn" type="button">↺ 微調左轉</button>
+      <button class="btn" id="aimRightBtn" type="button">↻ 微調右轉</button>
+      <div class="power-wrap">
+        <label for="powerSlider">力道</label>
+        <input id="powerSlider" type="range" min="20" max="100" value="72">
+      </div>
+      <button class="btn primary" id="shootBtn" type="button">🎯 出桿擊球 (Space)</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2 id="ovTitle">翠玉撞球八號王</h2>
+      <p id="ovDesc">在東方青玉雕花球檯展開美式 8 號球對決！滑鼠或手指於球檯上移動瞄準反射虛線，調整力道或直接拖曳母球出桿；先清空所屬「日曜實心球」或「月華雙環球」，最後打進「紫金 8 號龍珠」即可獲勝！</p>
+      <div class="mode-row">
+        <button class="btn primary" id="startSoloBtn" type="button">單人清檯挑戰</button>
+        <button class="btn" id="startAiBtn" type="button">對決大師 AI</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  try {
+    const shelfKey = '539168.game-shelf.v1.recent';
+    const recent = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+    if (Array.isArray(recent)) {
+      localStorage.setItem(shelfKey, JSON.stringify(['game-17-jade-billiards-8ball', ...recent.filter(k => k !== 'game-17-jade-billiards-8ball')].slice(0, 50)));
+    }
+  } catch (e) {}
+
+  const canvas = document.getElementById('poolCanvas');
+  const ctx = canvas.getContext('2d');
+  const TW = 760, TH = 420;
+  const PAD = 36;
+  const PLAY_L = PAD, PLAY_R = TW - PAD, PLAY_T = PAD, PLAY_B = TH - PAD;
+  const BALL_R = 11.5;
+  const POCKET_R = 21;
+
+  const POCKETS = [
+    { x: PLAY_L, y: PLAY_T },
+    { x: TW / 2, y: PLAY_T - 3 },
+    { x: PLAY_R, y: PLAY_T },
+    { x: PLAY_L, y: PLAY_B },
+    { x: TW / 2, y: PLAY_B + 3 },
+    { x: PLAY_R, y: PLAY_B }
+  ];
+
+  const turnEl = document.getElementById('turnEl');
+  const groupEl = document.getElementById('groupEl');
+  const scoreEl = document.getElementById('scoreEl');
+  const bestEl = document.getElementById('bestEl');
+  const powerSlider = document.getElementById('powerSlider');
+  const shootBtn = document.getElementById('shootBtn');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const toastEl = document.getElementById('toast');
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('mc_g17_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = String(bestScore);
+
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f1, f2, dur = 0.08, type = 'triangle', vol = 0.11) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  const COLORS = [
+    '#ffffff', // 0 cue
+    '#f59e0b', '#ef4444', '#ec4899', '#f97316', '#eab308', '#db2777', '#dc2626', // 1-7 sun solids
+    '#a855f7', // 8 dragon ball
+    '#38bdf8', '#22d3ee', '#4ade80', '#60a5fa', '#34d399', '#818cf8', '#2dd4bf'  // 9-15 moon stripes
+  ];
+
+  let vsAi = false;
+  let running = false;
+  let balls = [];
+  let cue = null;
+  let aimAngle = 0;
+  let moving = false;
+  let currentTurn = 'player'; // 'player' | 'ai'
+  let playerGroup = null; // 'solid' | 'stripe' | null
+  let score = 0;
+  let strokes = 0;
+  let pocketedThisTurn = [];
+  let cueScratched = false;
+  let aiThinkTimer = 0;
+  let dragging = false;
+  let lastTime = 0;
+
+  function rackBalls() {
+    balls = [];
+    cue = { num: 0, x: 205, y: TH / 2, vx: 0, vy: 0, pocketed: false, kind: 'cue' };
+    balls.push(cue);
+
+    // Classic 5-row triangle rack with #8 in center (row 2, index 1)
+    const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
+    let idx = 0;
+    const apexX = 520, apexY = TH / 2;
+    const dx = BALL_R * 1.76;
+    const dy = BALL_R * 2.04;
+    for (let col = 0; col < 5; col++) {
+      for (let row = 0; row <= col; row++) {
+        const num = order[idx++];
+        const bx = apexX + col * dx;
+        const by = apexY + (row - col / 2) * dy;
+        const kind = num === 8 ? 'eight' : (num < 8 ? 'solid' : 'stripe');
+        balls.push({ num, x: bx, y: by, vx: 0, vy: 0, pocketed: false, kind });
+      }
+    }
+  }
+
+  function startGame(aiMode) {
+    ensureAudio();
+    vsAi = aiMode;
+    rackBalls();
+    aimAngle = 0;
+    moving = false;
+    currentTurn = 'player';
+    playerGroup = null;
+    score = 0;
+    strokes = 0;
+    pocketedThisTurn = [];
+    cueScratched = false;
+    running = true;
+    overlay.hidden = true;
+    document.getElementById('modeBtn').textContent = vsAi ? '切換單人清檯' : '切換人機對戰';
+    updateHUD();
+    tone(360, 720, 0.16);
+  }
+
+  function updateHUD() {
+    if (!vsAi) {
+      turnEl.textContent = moving ? '球體滾動中' : `第 ${strokes + 1} 桿瞄準`;
+      const remain = balls.filter(b => !b.pocketed && b.num !== 0 && b.num !== 8).length;
+      groupEl.textContent = remain === 0 ? '可擊紫金8號！' : `剩 ${remain} 顆子球`;
+    } else {
+      turnEl.textContent = currentTurn === 'player' ? (moving ? '你的出桿' : '輪到你瞄準') : '大師 AI 思考中';
+      groupEl.textContent = !playerGroup ? '未定組' : (playerGroup === 'solid' ? '日曜實心(1-7)' : '月華雙環(9-15)');
+    }
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(bestScore);
+    shootBtn.disabled = !running || moving || (vsAi && currentTurn === 'ai');
+  }
+
+  function executeShot(angle, powerPct) {
+    if (!running || moving) return;
+    ensureAudio();
+    const speed = 260 + (powerPct / 100) * 690;
+    cue.vx = Math.cos(angle) * speed;
+    cue.vy = Math.sin(angle) * speed;
+    moving = true;
+    strokes++;
+    pocketedThisTurn = [];
+    cueScratched = false;
+    tone(520, 180, 0.09, 'sine', 0.16);
+    updateHUD();
+  }
+
+  function getCanvasPos(e) {
+    const r = canvas.getBoundingClientRect();
+    const t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
+    return {
+      x: ((t.clientX - r.left) / r.width) * TW,
+      y: ((t.clientY - r.top) / r.height) * TH
+    };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!running || moving || (vsAi && currentTurn === 'ai')) return;
+    ensureAudio();
+    dragging = true;
+    const p = getCanvasPos(e);
+    aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!running || moving || (vsAi && currentTurn === 'ai')) return;
+    if (dragging || e.pointerType === 'mouse') {
+      const r = canvas.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+        const p = getCanvasPos(e);
+        if (Math.hypot(p.x - cue.x, p.y - cue.y) > 8) {
+          aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+        }
+      }
+    }
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+
+  document.getElementById('aimLeftBtn').addEventListener('click', () => { aimAngle -= 0.045; });
+  document.getElementById('aimRightBtn').addEventListener('click', () => { aimAngle += 0.045; });
+  shootBtn.addEventListener('click', () => {
+    if (vsAi && currentTurn === 'ai') return;
+    executeShot(aimAngle, Number(powerSlider.value));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!running || moving || (vsAi && currentTurn === 'ai')) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') aimAngle -= 0.04;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') aimAngle += 0.04;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      executeShot(aimAngle, Number(powerSlider.value));
+    }
+  });
+
+  function endMatch(title, desc) {
+    running = false;
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('mc_g17_best', String(bestScore)); } catch (e) {}
+    }
+    updateHUD();
+    ovTitle.textContent = title;
+    ovDesc.textContent = desc;
+    overlay.hidden = false;
+  }
+
+  function evaluateTurnEnd() {
+    moving = false;
+    if (cueScratched) {
+      cue.pocketed = false;
+      cue.x = 195;
+      cue.y = TH / 2 + (Math.random() - 0.5) * 40;
+      cue.vx = 0;
+      cue.vy = 0;
+      showToast('母球洗袋犯規！已自動重置於發球線');
+    }
+
+    const eightSunk = pocketedThisTurn.some(b => b.num === 8);
+
+    if (!vsAi) {
+      const othersLeft = balls.filter(b => !b.pocketed && b.num !== 0 && b.num !== 8).length;
+      if (eightSunk) {
+        if (othersLeft === 0 && !cueScratched) {
+          score += 500;
+          tone(480, 1080, 0.28);
+          endMatch('🏆 清檯大滿貫！八號龍珠入袋！', `共使用 ${strokes} 桿完美清檯，總分 ${score} 分（本機最高 ${bestScore} 分）！`);
+        } else {
+          tone(220, 90, 0.28, 'sawtooth');
+          endMatch('過早打進紫金 8 號球！', `場上尚有 ${othersLeft} 顆子球未清空即打進 8 號球，本局得分 ${score} 分。`);
+        }
+        return;
+      }
+      updateHUD();
+      return;
+    }
+
+    // VS AI rules
+    const actor = currentTurn;
+    const aiGroup = playerGroup === 'solid' ? 'stripe' : (playerGroup === 'stripe' ? 'solid' : null);
+    const actorGroup = actor === 'player' ? playerGroup : aiGroup;
+
+    if (eightSunk) {
+      const remainingMyGroup = actorGroup
+        ? balls.filter(b => !b.pocketed && b.kind === actorGroup).length
+        : balls.filter(b => !b.pocketed && b.num !== 0 && b.num !== 8).length;
+      const legalWin = remainingMyGroup === 0 && !cueScratched;
+      if ((actor === 'player' && legalWin) || (actor === 'ai' && !legalWin)) {
+        score += 450;
+        tone(480, 1060, 0.28);
+        endMatch('🏆 恭喜擊敗大師 AI！', `精彩準度！本局總得分 ${score} 分（最高紀錄 ${bestScore} 分）。`);
+      } else {
+        tone(220, 85, 0.28, 'sawtooth');
+        endMatch('大師 AI 獲勝・再接再厲', `本局得分 ${score} 分，注意清完所屬球組後再進攻紫金 8 號球！`);
+      }
+      return;
+    }
+
+    // Assign group on first non-8 ball sunk without scratch
+    const validSunk = pocketedThisTurn.filter(b => b.num !== 0 && b.num !== 8);
+    if (!playerGroup && validSunk.length > 0 && !cueScratched) {
+      const firstKind = validSunk[0].kind;
+      playerGroup = actor === 'player' ? firstKind : (firstKind === 'solid' ? 'stripe' : 'solid');
+      showToast(playerGroup === 'solid' ? '你已鎖定：日曜實心球 (1-7)！' : '你已鎖定：月華雙環球 (9-15)！');
+    }
+
+    const nowActorGroup = actor === 'player' ? playerGroup : (playerGroup === 'solid' ? 'stripe' : 'solid');
+    const keptTurn = !cueScratched && validSunk.some(b => !nowActorGroup || b.kind === nowActorGroup);
+
+    if (!keptTurn) {
+      currentTurn = actor === 'player' ? 'ai' : 'player';
+    }
+    if (currentTurn === 'ai') {
+      aiThinkTimer = 0.95;
+    }
+    updateHUD();
+  }
+
+  function runAiShot() {
+    const aiGroup = playerGroup === 'solid' ? 'stripe' : (playerGroup === 'stripe' ? 'solid' : null);
+    let targets = balls.filter(b => !b.pocketed && b.num !== 0 && (aiGroup ? b.kind === aiGroup : b.num !== 8));
+    if (targets.length === 0) {
+      targets = balls.filter(b => !b.pocketed && b.num === 8);
+    }
+    if (targets.length === 0) return;
+
+    // Pick closest target ball to any pocket
+    let bestAng = 0, bestScoreMetric = Infinity;
+    for (const tb of targets) {
+      for (const pk of POCKETS) {
+        const dxP = pk.x - tb.x, dyP = pk.y - tb.y;
+        const distP = Math.hypot(dxP, dyP) || 1;
+        const ghostX = tb.x - (dxP / distP) * (BALL_R * 2);
+        const ghostY = tb.y - (dyP / distP) * (BALL_R * 2);
+        const distCue = Math.hypot(ghostX - cue.x, ghostY - cue.y);
+        if (distCue + distP * 0.6 < bestScoreMetric) {
+          bestScoreMetric = distCue + distP * 0.6;
+          bestAng = Math.atan2(ghostY - cue.y, ghostX - cue.x);
+        }
+      }
+    }
+    aimAngle = bestAng + (Math.random() - 0.5) * 0.055;
+    executeShot(aimAngle, 64 + Math.random() * 24);
+  }
+
+  function update(dt) {
+    if (!running) return;
+
+    if (vsAi && !moving && currentTurn === 'ai') {
+      aiThinkTimer -= dt;
+      if (aiThinkTimer <= 0) runAiShot();
+      return;
+    }
+
+    if (!moving) return;
+
+    const steps = 4;
+    const sdt = dt / steps;
+    let anyMoving = false;
+
+    for (let s = 0; s < steps; s++) {
+      for (const b of balls) {
+        if (b.pocketed) continue;
+        b.x += b.vx * sdt;
+        b.y += b.vy * sdt;
+
+        const damping = Math.pow(0.46, sdt);
+        b.vx *= damping;
+        b.vy *= damping;
+
+        if (Math.hypot(b.vx, b.vy) < 7) {
+          b.vx = 0;
+          b.vy = 0;
+        } else {
+          anyMoving = true;
+        }
+
+        // Pockets check
+        for (const pk of POCKETS) {
+          if (Math.hypot(b.x - pk.x, b.y - pk.y) < POCKET_R) {
+            b.pocketed = true;
+            b.vx = 0;
+            b.vy = 0;
+            if (b.num === 0) {
+              cueScratched = true;
+              tone(170, 90, 0.18, 'sawtooth');
+            } else {
+              pocketedThisTurn.push(b);
+              if (currentTurn === 'player') {
+                score += 120;
+                if (score > bestScore) {
+                  bestScore = score;
+                  try { localStorage.setItem('mc_g17_best', String(bestScore)); } catch (e) {}
+                }
+              }
+              tone(540, 880, 0.14, 'sine');
+            }
+            break;
+          }
+        }
+        if (b.pocketed) continue;
+
+        // Cushions
+        if (b.x - BALL_R < PLAY_L) { b.x = PLAY_L + BALL_R; b.vx = Math.abs(b.vx) * 0.82; }
+        if (b.x + BALL_R > PLAY_R) { b.x = PLAY_R - BALL_R; b.vx = -Math.abs(b.vx) * 0.82; }
+        if (b.y - BALL_R < PLAY_T) { b.y = PLAY_T + BALL_R; b.vy = Math.abs(b.vy) * 0.82; }
+        if (b.y + BALL_R > PLAY_B) { b.y = PLAY_B - BALL_R; b.vy = -Math.abs(b.vy) * 0.82; }
+      }
+
+      // Ball-ball elastic collisions
+      for (let i = 0; i < balls.length; i++) {
+        const a = balls[i];
+        if (a.pocketed) continue;
+        for (let j = i + 1; j < balls.length; j++) {
+          const b = balls[j];
+          if (b.pocketed) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          if (dist < BALL_R * 2) {
+            const nx = dx / dist, ny = dy / dist;
+            const overlap = (BALL_R * 2 - dist) / 2;
+            a.x -= nx * overlap; a.y -= ny * overlap;
+            b.x += nx * overlap; b.y += ny * overlap;
+
+            const dvx = a.vx - b.vx;
+            const dvy = a.vy - b.vy;
+            const dot = dvx * nx + dvy * ny;
+            if (dot > 0) {
+              a.vx -= dot * nx * 0.96;
+              a.vy -= dot * ny * 0.96;
+              b.vx += dot * nx * 0.96;
+              b.vy += dot * ny * 0.96;
+              if (s === 0 && dot > 35) tone(720, 420, 0.03, 'triangle', Math.min(0.12, dot / 2500));
+            }
+          }
+        }
+      }
+    }
+
+    if (!anyMoving) {
+      evaluateTurnEnd();
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, TW, TH);
+
+    // Carved Jade & Rosewood outer rail
+    ctx.fillStyle = '#3b1d11';
+    ctx.beginPath();
+    ctx.roundRect(0, 0, TW, TH, 20);
+    ctx.fill();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Emerald jade felt
+    const feltGrad = ctx.createRadialGradient(TW / 2, TH / 2, 40, TW / 2, TH / 2, 420);
+    feltGrad.addColorStop(0, '#0f766e');
+    feltGrad.addColorStop(1, '#064e3b');
+    ctx.fillStyle = feltGrad;
+    ctx.fillRect(PLAY_L, PLAY_T, PLAY_R - PLAY_L, PLAY_B - PLAY_T);
+
+    // Baulk line
+    ctx.strokeStyle = 'rgba(204, 251, 241, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(205, PLAY_T);
+    ctx.lineTo(205, PLAY_B);
+    ctx.stroke();
+
+    // Diamond sights
+    ctx.fillStyle = '#facc15';
+    for (let i = 1; i <= 3; i++) {
+      for (const sx of [PLAY_L + i * 86, TW / 2 + i * 86]) {
+        if (sx < PLAY_R - 25) {
+          ctx.fillRect(sx - 2, 16, 4, 4);
+          ctx.fillRect(sx - 2, TH - 20, 4, 4);
+        }
+      }
+    }
+
+    // 6 Pockets
+    for (const pk of POCKETS) {
+      ctx.fillStyle = '#04120e';
+      ctx.beginPath();
+      ctx.arc(pk.x, pk.y, POCKET_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Aim guideline & Golden Dragon Cue when stationary
+    if (running && !moving && (!vsAi || currentTurn === 'player') && !cue.pocketed) {
+      const cos = Math.cos(aimAngle), sin = Math.sin(aimAngle);
+      let hitDist = 560;
+      let hitBall = null;
+
+      for (const b of balls) {
+        if (b === cue || b.pocketed) continue;
+        const fx = b.x - cue.x, fy = b.y - cue.y;
+        const proj = fx * cos + fy * sin;
+        if (proj <= 0) continue;
+        const perpSq = (fx * fx + fy * fy) - proj * proj;
+        const radSum = BALL_R * 2;
+        if (perpSq < radSum * radSum) {
+          const d = proj - Math.sqrt(radSum * radSum - perpSq);
+          if (d > 0 && d < hitDist) {
+            hitDist = d;
+            hitBall = b;
+          }
+        }
+      }
+
+      const endX = cue.x + cos * hitDist;
+      const endY = cue.y + sin * hitDist;
+
+      ctx.strokeStyle = 'rgba(199, 255, 137, 0.72)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cue.x, cue.y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.arc(endX, endY, BALL_R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (hitBall) {
+        const nx = (hitBall.x - endX) / (BALL_R * 2);
+        const ny = (hitBall.y - endY) / (BALL_R * 2);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hitBall.x, hitBall.y);
+        ctx.lineTo(hitBall.x + nx * 58, hitBall.y + ny * 58);
+        ctx.stroke();
+      }
+
+      // Cue stick pullback based on slider
+      const pull = 18 + (Number(powerSlider.value) / 100) * 32;
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cue.x - cos * pull, cue.y - sin * pull);
+      ctx.lineTo(cue.x - cos * (pull + 135), cue.y - sin * (pull + 135));
+      ctx.stroke();
+    }
+
+    // Draw Balls
+    for (const b of balls) {
+      if (b.pocketed) continue;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+
+      // Drop shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.arc(2, 3, BALL_R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Base sphere
+      ctx.fillStyle = b.kind === 'stripe' ? '#f8fafc' : COLORS[b.num];
+      ctx.beginPath();
+      ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (b.kind === 'stripe') {
+        ctx.fillStyle = COLORS[b.num];
+        ctx.beginPath();
+        ctx.roundRect(-BALL_R + 1, -5.5, BALL_R * 2 - 2, 11, 4);
+        ctx.fill();
+      }
+
+      if (b.num === 8) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, BALL_R - 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (b.num > 0) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#090d16';
+        ctx.font = '900 7.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(b.num), 0, 0.5);
+      } else {
+        // Red dot on cue ball
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-3, -3, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.035, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('startSoloBtn').addEventListener('click', () => startGame(false));
+  document.getElementById('startAiBtn').addEventListener('click', () => startGame(true));
+  document.getElementById('modeBtn').addEventListener('click', () => startGame(!vsAi));
+  document.getElementById('restartBtn').addEventListener('click', () => startGame(vsAi));
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+  });
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
+      window.location.assign('../games.html#community-games');
+    } else {
+      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
+    }
+  });
+
+  window.addEventListener('load', () => {
+    rackBalls();
+    updateHUD();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
