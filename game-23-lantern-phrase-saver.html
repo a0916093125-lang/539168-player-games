@@ -514,11 +514,7 @@
     e.currentTarget.textContent = muted ? '🔇' : '🔊';
   });
   document.getElementById('backBtn').addEventListener('click', () => {
-    if (window.location.hostname === '539168.com.tw' || window.location.pathname.includes('/games/')) {
-      window.location.assign('../games.html#community-games');
-    } else {
-      showToast('審核上架後將返回 539168 遊戲平台玩家作品區');
-    }
+    window.location.assign('https://539168.com.tw/games.html#community-games');
   });
 
   window.addEventListener('load', loadQuestion);
