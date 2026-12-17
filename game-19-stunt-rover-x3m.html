@@ -77,28 +77,40 @@
     display: block;
     touch-action: none;
   }
+
+  html, body { max-width: 100vw; overflow-x: hidden; -webkit-touch-callout: none; }
+  button, input, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 640px) {
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .title-wrap { font-size: 0.92rem; }
+    .stats { gap: 8px; font-size: 0.78rem; }
+    .actions .btn { min-height: 40px; padding: 5px 9px; font-size: 0.78rem; }
+  }
   .pad-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
-    padding: 8px 12px;
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
     background: rgba(24, 9, 7, 0.95);
     border-top: 1px solid var(--line);
   }
-  .grp { display: flex; gap: 8px; }
+  .grp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
   .drv-btn {
-    min-width: 68px;
-    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    min-height: 48px;
     border-radius: 10px;
     border: 1px solid #9a3412;
     background: #451a12;
     color: var(--fg);
     font-weight: 800;
-    font-size: 0.86rem;
+    font-size: clamp(0.76rem, 2.5vw, 0.88rem);
     cursor: pointer;
-    padding: 6px 12px;
+    padding: 6px 4px;
+    touch-action: none;
+    white-space: nowrap;
   }
+  .drv-btn.pressed { transform: scale(0.96); outline: 2px solid var(--mint); filter: brightness(1.18); }
   .drv-btn.gas { background: linear-gradient(135deg, #ea580c, #f59e0b); color: #fff; border-color: #fed7aa; }
   .overlay {
     position: absolute;
@@ -320,12 +332,28 @@
 
   function bindHold(id, key) {
     const el = document.getElementById(id);
-    const on = (e) => { e.preventDefault(); ensureAudio(); ctrl[key] = true; };
-    const off = (e) => { e.preventDefault(); ctrl[key] = false; };
-    el.addEventListener('pointerdown', on);
+    const activePtrs = new Set();
+    const sync = () => {
+      ctrl[key] = activePtrs.size > 0;
+      el.classList.toggle('pressed', ctrl[key]);
+    };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      const pid = e.pointerId !== undefined ? e.pointerId : 'mouse';
+      activePtrs.add(pid);
+      try { if (el.setPointerCapture && e.pointerId !== undefined) el.setPointerCapture(e.pointerId); } catch (_) {}
+      sync();
+    });
+    const off = (e) => {
+      const pid = e && e.pointerId !== undefined ? e.pointerId : 'mouse';
+      activePtrs.delete(pid);
+      if (!e || e.pointerId === undefined) activePtrs.clear();
+      sync();
+    };
     el.addEventListener('pointerup', off);
-    el.addEventListener('pointerleave', off);
     el.addEventListener('pointercancel', off);
+    el.addEventListener('lostpointercapture', off);
   }
   bindHold('gasBtn', 'gas');
   bindHold('brakeBtn', 'brake');
@@ -333,6 +361,11 @@
   bindHold('tiltFwdBtn', 'fwd');
 
   window.addEventListener('keydown', (e) => {
+    if (!overlay.hidden && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault();
+      actionBtn.click();
+      return;
+    }
     if (e.code === 'ArrowRight' || e.code === 'KeyD') ctrl.gas = true;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') ctrl.brake = true;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); ctrl.back = true; }

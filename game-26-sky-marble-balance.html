@@ -77,26 +77,39 @@
     display: block;
     touch-action: none;
   }
+
+  html, body { max-width: 100vw; overflow-x: hidden; -webkit-touch-callout: none; }
+  button, input, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 640px) {
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .title-wrap { font-size: 0.92rem; }
+    .stats { gap: 8px; font-size: 0.78rem; }
+    .actions .btn { min-height: 40px; padding: 5px 9px; font-size: 0.78rem; }
+  }
   .pad-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
     background: rgba(7, 13, 33, 0.96);
     border-top: 1px solid var(--line);
   }
   .steer-btn {
-    flex: 1;
-    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    min-height: 48px;
     border-radius: 10px;
     border: 1px solid #3f5cb3;
     background: #1c2b59;
     color: var(--fg);
     font-weight: 900;
-    font-size: 0.92rem;
+    font-size: clamp(0.8rem, 2.7vw, 0.92rem);
+    padding: 6px 4px;
     cursor: pointer;
+    touch-action: none;
+    white-space: nowrap;
   }
+  .steer-btn.pressed { transform: scale(0.96); outline: 2px solid var(--mint); filter: brightness(1.18); }
   .steer-btn.jump {
     background: linear-gradient(135deg, #0284c7, #38bdf8);
     color: #fff;
@@ -318,31 +331,90 @@
 
   function bindHold(id, prop) {
     const btn = document.getElementById(id);
-    const on = (e) => { e.preventDefault(); ensureAudio(); steer[prop] = true; };
-    const off = (e) => { e.preventDefault(); steer[prop] = false; };
-    btn.addEventListener('pointerdown', on);
+    const activePtrs = new Set();
+    const sync = () => {
+      steer[prop] = activePtrs.size > 0;
+      btn.classList.toggle('pressed', steer[prop]);
+    };
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      const pid = e.pointerId !== undefined ? e.pointerId : 'mouse';
+      activePtrs.add(pid);
+      try { if (btn.setPointerCapture && e.pointerId !== undefined) btn.setPointerCapture(e.pointerId); } catch (_) {}
+      sync();
+    });
+    const off = (e) => {
+      const pid = e && e.pointerId !== undefined ? e.pointerId : 'mouse';
+      activePtrs.delete(pid);
+      if (!e || e.pointerId === undefined) activePtrs.clear();
+      sync();
+    };
     btn.addEventListener('pointerup', off);
-    btn.addEventListener('pointerleave', off);
     btn.addEventListener('pointercancel', off);
+    btn.addEventListener('lostpointercapture', off);
   }
   bindHold('leftBtn', 'left');
   bindHold('rightBtn', 'right');
-  document.getElementById('jumpBtn').addEventListener('click', triggerJump);
+
+  const jumpBtnEl = document.getElementById('jumpBtn');
+  let jumpPtrTs = 0;
+  jumpBtnEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    jumpPtrTs = performance.now();
+    triggerJump();
+  });
+  jumpBtnEl.addEventListener('click', () => {
+    if (performance.now() - jumpPtrTs < 360) return;
+    triggerJump();
+  });
 
   let dragX = null;
+  let dragStartX = 0;
+  let dragStartTs = 0;
+  let dragPointerId = null;
   canvas.addEventListener('pointerdown', (e) => {
+    if (!overlay.hidden) return;
+    e.preventDefault();
     ensureAudio();
+    const pid = e.pointerId !== undefined ? e.pointerId : 'mouse';
+    if (dragPointerId !== null && pid !== dragPointerId) {
+      // Second finger tap while first finger steers -> instant jump!
+      triggerJump();
+      return;
+    }
+    dragPointerId = pid;
     dragX = e.clientX;
+    dragStartX = e.clientX;
+    dragStartTs = performance.now();
+    try { if (canvas.setPointerCapture && e.pointerId !== undefined) canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   window.addEventListener('pointermove', (e) => {
-    if (dragX === null || !running) return;
+    const pid = e.pointerId !== undefined ? e.pointerId : 'mouse';
+    if (dragX === null || pid !== dragPointerId || !running) return;
     const dx = e.clientX - dragX;
     dragX = e.clientX;
-    ball.x += dx * 0.008;
+    ball.x += (dx / Math.max(280, W)) * 3.1;
   });
-  window.addEventListener('pointerup', () => { dragX = null; });
+  const endMarbleDrag = (e) => {
+    const pid = e && e.pointerId !== undefined ? e.pointerId : 'mouse';
+    if (pid === dragPointerId || dragPointerId === 'mouse') {
+      if (running && performance.now() - dragStartTs < 190 && Math.abs((e.clientX || dragStartX) - dragStartX) < 10) {
+        triggerJump();
+      }
+      dragX = null;
+      dragPointerId = null;
+    }
+  };
+  window.addEventListener('pointerup', endMarbleDrag);
+  window.addEventListener('pointercancel', endMarbleDrag);
 
   window.addEventListener('keydown', (e) => {
+    if (!overlay.hidden && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') steer.left = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') steer.right = true;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {

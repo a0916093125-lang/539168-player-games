@@ -135,6 +135,17 @@
     transition: opacity 0.25s;
     z-index: 40;
   }
+
+  html, body { max-width: 100vw; overflow-x: hidden; -webkit-touch-callout: none; }
+  button, input, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 640px) {
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .title-wrap { font-size: 0.92rem; }
+    .stats { gap: 8px; font-size: 0.78rem; }
+    .actions .btn { min-height: 40px; padding: 5px 9px; font-size: 0.78rem; }
+  }
+  .flip-bar { padding: 8px 14px max(8px, env(safe-area-inset-bottom)); }
+  .flip-btn { min-height: 48px; touch-action: none; }
   .toast.show { opacity: 1; }
 </style>
 </head>
@@ -359,13 +370,29 @@
     tone(380, 740, 0.11, 'triangle');
   }
 
+  const flipBtnEl = document.getElementById('flipBtn');
+  let flipPtrTs = 0;
   canvas.addEventListener('pointerdown', (e) => {
+    if (!overlay.hidden) return;
     e.preventDefault();
     flipKnife();
   });
-  document.getElementById('flipBtn').addEventListener('click', flipKnife);
+  flipBtnEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    flipPtrTs = performance.now();
+    flipKnife();
+  });
+  flipBtnEl.addEventListener('click', () => {
+    if (performance.now() - flipPtrTs < 360) return;
+    flipKnife();
+  });
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (!overlay.hidden && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault();
+      actionBtn.click();
+      return;
+    }
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter') {
       e.preventDefault();
       flipKnife();
     }

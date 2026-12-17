@@ -173,6 +173,25 @@
     transition: opacity 0.25s;
     z-index: 50;
   }
+
+  html, body { max-width: 100vw; overflow-x: hidden; -webkit-touch-callout: none; }
+  button, input, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 640px) {
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .title-wrap { font-size: 0.92rem; }
+    .stats { gap: 8px; font-size: 0.78rem; }
+    .actions .btn { min-height: 40px; padding: 5px 9px; font-size: 0.78rem; }
+  }
+  .kbd { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; }
+  .key-btn { min-height: 46px; }
+  .key-btn.kbd-focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .bottom-tools .btn { min-height: 44px; }
+  @media (max-width: 520px) {
+    .arena { margin: 8px auto; gap: 8px; }
+    .sky-box { padding: 12px; }
+    .balloons-svg { width: 192px; height: 108px; }
+    .letter-slot { min-width: 38px; height: 46px; font-size: 1.2rem; }
+  }
   .toast.show { opacity: 1; }
 </style>
 </head>
@@ -311,6 +330,7 @@
   let streak = 0;
   let score = 0;
   let usedReveal = false;
+  let focusKeyIdx = 0;
 
   function shuffle(arr) {
     const a = [...arr];
@@ -381,18 +401,19 @@
     }
 
     kbdEl.replaceChildren();
-    for (const ch of keysPool) {
+    keysPool.forEach((ch, idx) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'key-btn';
       b.textContent = ch;
+      if (idx === focusKeyIdx) b.classList.add('kbd-focus');
       if (guessed.has(ch)) {
         b.disabled = true;
         b.classList.add(targetWord.includes(ch) ? 'good' : 'bad');
       }
-      b.addEventListener('click', () => pickChar(ch));
+      b.addEventListener('click', () => { focusKeyIdx = idx; pickChar(ch); });
       kbdEl.appendChild(b);
-    }
+    });
   }
 
   function pickChar(ch) {
@@ -433,9 +454,44 @@
   }
 
   window.addEventListener('keydown', (e) => {
-    if (lang !== 'en' || !overlay.hidden) return;
-    const k = e.key.toUpperCase();
-    if (/^[A-Z]$/.test(k)) pickChar(k);
+    if (!overlay.hidden) {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        loadQuestion();
+      }
+      return;
+    }
+    if (lang === 'en') {
+      const k = (e.key || '').toUpperCase();
+      if (/^[A-Z]$/.test(k)) {
+        pickChar(k);
+        return;
+      }
+    } else {
+      const dIdx = ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code);
+      if (dIdx >= 0) {
+        const avail = keysPool.filter(c => !guessed.has(c));
+        if (avail[dIdx]) pickChar(avail[dIdx]);
+        return;
+      }
+      if (e.code === 'KeyH') {
+        revealBtn.click();
+        return;
+      }
+    }
+    if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      focusKeyIdx = (focusKeyIdx + 1) % Math.max(1, keysPool.length);
+      renderAll();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      focusKeyIdx = (focusKeyIdx + keysPool.length - 1) % Math.max(1, keysPool.length);
+      renderAll();
+    } else if (e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      const ch = keysPool[focusKeyIdx];
+      if (ch && !guessed.has(ch)) pickChar(ch);
+    }
   });
 
   revealBtn.addEventListener('click', () => {

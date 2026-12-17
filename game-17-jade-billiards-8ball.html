@@ -146,6 +146,24 @@
     transition: opacity 0.25s;
     z-index: 50;
   }
+
+  html, body { max-width: 100vw; overflow-x: hidden; -webkit-touch-callout: none; }
+  button, input, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 640px) {
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .title-wrap { font-size: 0.92rem; }
+    .stats { gap: 8px; font-size: 0.78rem; }
+    .actions .btn { min-height: 40px; padding: 5px 9px; font-size: 0.78rem; }
+  }
+  .controls-bar { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+  .controls-bar .btn { min-height: 44px; min-width: 44px; touch-action: none; }
+  .controls-bar .btn.holding { outline: 2px solid var(--gold); filter: brightness(1.18); }
+  input[type="range"] { min-height: 44px; }
+  @media (max-width: 640px) {
+    canvas { max-height: calc(100dvh - 190px); }
+    .controls-bar { gap: 6px; padding: 6px 8px max(8px, env(safe-area-inset-bottom)); }
+    .power-wrap { min-width: 130px; }
+  }
   .toast.show { opacity: 1; }
 </style>
 </head>
@@ -369,42 +387,108 @@
     };
   }
 
+  let aimHoldDir = 0;
+  let keyAimDir = 0;
+
   canvas.addEventListener('pointerdown', (e) => {
     if (!running || moving || (vsAi && currentTurn === 'ai')) return;
+    e.preventDefault();
     ensureAudio();
     dragging = true;
+    try { if (canvas.setPointerCapture && e.pointerId !== undefined) canvas.setPointerCapture(e.pointerId); } catch (_) {}
     const p = getCanvasPos(e);
-    aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+    if (Math.hypot(p.x - cue.x, p.y - cue.y) > 6) {
+      aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+    }
   });
   window.addEventListener('pointermove', (e) => {
     if (!running || moving || (vsAi && currentTurn === 'ai')) return;
     if (dragging || e.pointerType === 'mouse') {
       const r = canvas.getBoundingClientRect();
-      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (dragging || inside) {
         const p = getCanvasPos(e);
-        if (Math.hypot(p.x - cue.x, p.y - cue.y) > 8) {
+        if (Math.hypot(p.x - cue.x, p.y - cue.y) > 6) {
           aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
         }
       }
     }
   });
-  window.addEventListener('pointerup', () => { dragging = false; });
+  const endCanvasDrag = () => { dragging = false; };
+  window.addEventListener('pointerup', endCanvasDrag);
+  window.addEventListener('pointercancel', endCanvasDrag);
+  canvas.addEventListener('wheel', (e) => {
+    if (!running) return;
+    e.preventDefault();
+    const next = Math.min(100, Math.max(20, Number(powerSlider.value) - Math.sign(e.deltaY) * 5));
+    powerSlider.value = String(next);
+  }, { passive: false });
 
-  document.getElementById('aimLeftBtn').addEventListener('click', () => { aimAngle -= 0.045; });
-  document.getElementById('aimRightBtn').addEventListener('click', () => { aimAngle += 0.045; });
+  function bindAimHold(btnId, dir) {
+    const btn = document.getElementById(btnId);
+    let ptrActive = false;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      ptrActive = true;
+      aimAngle += dir * 0.025;
+      aimHoldDir = dir;
+      btn.classList.add('holding');
+      try { if (btn.setPointerCapture && e.pointerId !== undefined) btn.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    const stop = () => {
+      if (aimHoldDir === dir) aimHoldDir = 0;
+      btn.classList.remove('holding');
+      setTimeout(() => { ptrActive = false; }, 250);
+    };
+    btn.addEventListener('pointerup', stop);
+    btn.addEventListener('pointercancel', stop);
+    btn.addEventListener('lostpointercapture', stop);
+    btn.addEventListener('click', () => {
+      if (!ptrActive) aimAngle += dir * 0.045;
+    });
+  }
+  bindAimHold('aimLeftBtn', -1);
+  bindAimHold('aimRightBtn', 1);
+
+  let shootPtrTs = 0;
+  shootBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (shootBtn.disabled || (vsAi && currentTurn === 'ai')) return;
+    shootPtrTs = performance.now();
+    executeShot(aimAngle, Number(powerSlider.value));
+  });
   shootBtn.addEventListener('click', () => {
+    if (performance.now() - shootPtrTs < 360) return;
     if (vsAi && currentTurn === 'ai') return;
     executeShot(aimAngle, Number(powerSlider.value));
   });
 
   window.addEventListener('keydown', (e) => {
+    if (!overlay.hidden && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault();
+      startGame(vsAi);
+      return;
+    }
     if (!running || moving || (vsAi && currentTurn === 'ai')) return;
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') aimAngle -= 0.04;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') aimAngle += 0.04;
-    if (e.code === 'Space') {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); aimAngle -= 0.03; keyAimDir = -1; }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); aimAngle += 0.03; keyAimDir = 1; }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+      e.preventDefault();
+      powerSlider.value = String(Math.min(100, Number(powerSlider.value) + 5));
+    }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+      e.preventDefault();
+      powerSlider.value = String(Math.max(20, Number(powerSlider.value) - 5));
+    }
+    if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();
       executeShot(aimAngle, Number(powerSlider.value));
     }
+  });
+  window.addEventListener('keyup', (e) => {
+    if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && keyAimDir < 0) keyAimDir = 0;
+    if ((e.code === 'ArrowRight' || e.code === 'KeyD') && keyAimDir > 0) keyAimDir = 0;
   });
 
   function endMatch(title, desc) {
@@ -519,6 +603,10 @@
 
   function update(dt) {
     if (!running) return;
+    const netAim = aimHoldDir || keyAimDir;
+    if (netAim !== 0 && !moving && (!vsAi || currentTurn === 'player')) {
+      aimAngle += netAim * 1.15 * dt;
+    }
 
     if (vsAi && !moving && currentTurn === 'ai') {
       aiThinkTimer -= dt;

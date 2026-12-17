@@ -159,6 +159,51 @@
     transition: opacity 0.25s;
     z-index: 40;
   }
+
+  html, body { max-width: 100vw; overflow-x: hidden; -webkit-touch-callout: none; }
+  button, input, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 640px) {
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .title-wrap { font-size: 0.92rem; }
+    .stats { gap: 8px; font-size: 0.78rem; }
+    .actions .btn { min-height: 40px; padding: 5px 9px; font-size: 0.78rem; }
+  }
+  .ctrl-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    background: rgba(9, 29, 20, 0.96);
+    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .dpad-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(46px, 1fr));
+    gap: 6px;
+    flex: 1;
+    max-width: 280px;
+  }
+  .dpad-btn {
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 10px;
+    border: 1px solid #34875e;
+    background: #173f2c;
+    color: var(--mint);
+    font-size: 1.05rem;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .dpad-btn.pressed { background: #236345; outline: 2px solid var(--mint); transform: scale(0.95); }
+  .shop-bar { padding: 6px 12px max(8px, env(safe-area-inset-bottom)); }
+  .up-btn, .smoke-btn { min-height: 44px; }
+  @media (max-width: 640px) {
+    .upgrades { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .up-btn { padding: 5px 4px; font-size: 0.72rem; text-align: center; }
+  }
   .toast.show { opacity: 1; }
 </style>
 </head>
@@ -189,13 +234,22 @@
     </div>
   </div>
 
-  <div class="shop-bar">
-    <div class="upgrades">
-      <button class="up-btn" id="upSpeedBtn" type="button">🏃 跑步機練速 Lv.<span id="spdLv">1</span> (<strong id="spdCost">25</strong>)</button>
-      <button class="up-btn" id="upPlotBtn" type="button">🪴 擴充果盆 <span id="plotCap">4盆</span> (<strong id="plotCost">40</strong>)</button>
-      <button class="up-btn" id="sellWorstBtn" type="button">💰 汰換最低價盆栽</button>
+  <div class="ctrl-dock">
+    <div class="dpad-row" role="group" aria-label="小狸貓移動方向鍵">
+      <button class="dpad-btn" id="dpadLeft" type="button" aria-label="向左移動">◀</button>
+      <button class="dpad-btn" id="dpadUp" type="button" aria-label="向上移動">▲</button>
+      <button class="dpad-btn" id="dpadDown" type="button" aria-label="向下移動">▼</button>
+      <button class="dpad-btn" id="dpadRight" type="button" aria-label="向右移動">▶</button>
     </div>
     <button class="smoke-btn" id="smokeBtn" type="button">💨 葉隱煙霧 (Space)</button>
+  </div>
+
+  <div class="shop-bar">
+    <div class="upgrades">
+      <button class="up-btn" id="upSpeedBtn" type="button">🏃 練速 Lv.<span id="spdLv">1</span> (<strong id="spdCost">25</strong>)</button>
+      <button class="up-btn" id="upPlotBtn" type="button">🪴 果盆 <span id="plotCap">4盆</span> (<strong id="plotCost">40</strong>)</button>
+      <button class="up-btn" id="sellWorstBtn" type="button">💰 汰換低價盆</button>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status"></div>
@@ -368,7 +422,7 @@
     updateHUD();
   }
 
-  smokeBtn.addEventListener('click', triggerSmoke);
+  smokeBtn.addEventListener('click', () => { if (performance.now() - smokePtrTs < 360) return; triggerSmoke(); });
 
   upSpeedBtn.addEventListener('click', () => {
     const cost = Math.round(25 * Math.pow(1.55, speedLv - 1));
@@ -401,13 +455,60 @@
     updateHUD();
   });
 
+  const dpad = { left: false, right: false, up: false, down: false };
+  function bindDpad(btnId, dirKey) {
+    const el = document.getElementById(btnId);
+    const activePtrs = new Set();
+    const sync = () => {
+      dpad[dirKey] = activePtrs.size > 0;
+      el.classList.toggle('pressed', dpad[dirKey]);
+    };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      const pid = e.pointerId !== undefined ? e.pointerId : 'mouse';
+      activePtrs.add(pid);
+      try { if (el.setPointerCapture && e.pointerId !== undefined) el.setPointerCapture(e.pointerId); } catch (_) {}
+      sync();
+    });
+    const off = (e) => {
+      const pid = e && e.pointerId !== undefined ? e.pointerId : 'mouse';
+      activePtrs.delete(pid);
+      if (!e || e.pointerId === undefined) activePtrs.clear();
+      sync();
+    };
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('lostpointercapture', off);
+  }
+  bindDpad('dpadLeft', 'left');
+  bindDpad('dpadRight', 'right');
+  bindDpad('dpadUp', 'up');
+  bindDpad('dpadDown', 'down');
+
+  let smokePtrTs = 0;
+  smokeBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    smokePtrTs = performance.now();
+    triggerSmoke();
+  });
+
   window.addEventListener('keydown', (e) => {
+    if (!overlay.hidden && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
     if (e.code === 'Space') { e.preventDefault(); triggerSmoke(); }
+    if (e.code === 'Digit1' && !upSpeedBtn.disabled) upSpeedBtn.click();
+    if (e.code === 'Digit2' && !upPlotBtn.disabled) upPlotBtn.click();
+    if (e.code === 'Digit3' && !sellWorstBtn.disabled) sellWorstBtn.click();
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     keys[e.code] = true;
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
+  let canvasPtrId = null;
   function getCanvasPos(e) {
     const r = canvas.getBoundingClientRect();
     return {
@@ -416,13 +517,26 @@
     };
   }
   canvas.addEventListener('pointerdown', (e) => {
+    if (!overlay.hidden) return;
+    e.preventDefault();
     ensureAudio();
+    canvasPtrId = e.pointerId !== undefined ? e.pointerId : 'mouse';
+    try { if (canvas.setPointerCapture && e.pointerId !== undefined) canvas.setPointerCapture(e.pointerId); } catch (_) {}
     pointerTarget = getCanvasPos(e);
   });
   window.addEventListener('pointermove', (e) => {
-    if (pointerTarget) pointerTarget = getCanvasPos(e);
+    const pid = e.pointerId !== undefined ? e.pointerId : 'mouse';
+    if (pointerTarget && pid === canvasPtrId) pointerTarget = getCanvasPos(e);
   });
-  window.addEventListener('pointerup', () => { pointerTarget = null; });
+  const endCanvasPtr = (e) => {
+    const pid = e && e.pointerId !== undefined ? e.pointerId : 'mouse';
+    if (pid === canvasPtrId || canvasPtrId === 'mouse') {
+      pointerTarget = null;
+      canvasPtrId = null;
+    }
+  };
+  window.addEventListener('pointerup', endCanvasPtr);
+  window.addEventListener('pointercancel', endCanvasPtr);
 
   function update(dt) {
     if (!running) return;
@@ -442,10 +556,10 @@
 
     // Move player
     let dx = 0, dy = 0;
-    if (keys.ArrowLeft || keys.KeyA) dx -= 1;
-    if (keys.ArrowRight || keys.KeyD) dx += 1;
-    if (keys.ArrowUp || keys.KeyW) dy -= 1;
-    if (keys.ArrowDown || keys.KeyS) dy += 1;
+    if (keys.ArrowLeft || keys.KeyA || dpad.left) dx -= 1;
+    if (keys.ArrowRight || keys.KeyD || dpad.right) dx += 1;
+    if (keys.ArrowUp || keys.KeyW || dpad.up) dy -= 1;
+    if (keys.ArrowDown || keys.KeyS || dpad.down) dy += 1;
 
     if (dx === 0 && dy === 0 && pointerTarget) {
       const pdx = pointerTarget.x - player.x;
